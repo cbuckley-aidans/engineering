@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is pressure?</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden;background:#fff}
+body{font-family:Helvetica,"Helvetica Neue",Arial,sans-serif}body.idle{cursor:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Animated examples of pressure: boots and snowshoes in snow, one pascal, a force shared over square metres, and a drawing pin."></canvas>
+<script>
+'use strict';
+const NAVY='#1b1f45',PINK='#ea008a',VIO='#7b80ad',MID='#4d5285',PALE='#e9ebf3',LINE='#c9ccdc',SKIN='#c3c6da';
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,seg=(t,a,b)=>clamp((t-a)/(b-a));
+const E={lin:t=>t,io:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,out:t=>1-Math.pow(1-t,3),expo:t=>t>=1?1:1-Math.pow(2,-10*t),in:t=>t*t*t,back:t=>1+2.5*Math.pow(t-1,3)+1.5*Math.pow(t-1,2)};
+const fmt=n=>{n=Math.round(n);return n>=10000?n.toLocaleString('en-AU'):String(n);};
+const GL={"P": {"d": "M4.9 -0.7Q3.9 -0.7 3.9 -2.0Q4.0 -2.2 4.1 -2.9Q4.2 -3.5 4.5 -3.8Q4.8 -4.2 5.2 -4.2Q11.3 -4.2 13.7 -4.9Q15.0 -5.3 15.6 -7.6L29.3 -62.5Q29.5 -63.5 29.5 -63.9Q29.5 -65.0 28.3 -65.1Q26.4 -65.5 21.1 -65.5Q20.1 -65.5 20.1 -66.8Q20.2 -67.0 20.3 -67.7Q20.5 -68.3 20.7 -68.6Q21.0 -69.0 21.4 -69.0L55.9 -69.0Q60.6 -69.0 65.1 -67.3Q69.5 -65.6 72.4 -62.2Q75.2 -58.7 75.2 -53.8Q75.2 -47.4 70.7 -42.4Q66.3 -37.5 59.6 -34.7Q52.9 -31.9 46.7 -31.9L30.4 -31.9L24.3 -7.2Q24.1 -6.2 24.1 -5.8Q24.1 -5.4 24.2 -5.1Q24.4 -4.8 24.6 -4.8Q24.8 -4.7 25.3 -4.6Q27.2 -4.2 32.5 -4.2Q33.5 -4.2 33.5 -2.9Q33.2 -1.5 33.0 -1.1Q32.8 -0.7 31.8 -0.7L4.9 -0.7ZM30.9 -34.9L44.9 -34.9Q54.6 -34.9 59.7 -40.1Q62.3 -42.7 63.9 -47.6Q65.6 -52.5 65.6 -56.4Q65.6 -61.3 61.8 -63.4Q58.1 -65.5 52.5 -65.5L42.9 -65.5Q40.2 -65.5 39.3 -65.0Q38.4 -64.6 37.7 -62.1L30.9 -34.9Z", "a": 0.0, "b": 75.2}, "eq": {"d": "M27.5 -13.6Q26.7 -13.6 26.1 -14.2Q25.6 -14.8 25.6 -15.6Q25.6 -16.4 26.1 -17.0Q26.7 -17.6 27.5 -17.6L90.3 -17.6Q91.0 -17.6 91.6 -17.0Q92.1 -16.4 92.1 -15.6Q92.1 -14.8 91.6 -14.2Q91.0 -13.6 90.3 -13.6L27.5 -13.6ZM27.5 -33.0Q26.7 -33.0 26.1 -33.6Q25.6 -34.2 25.6 -35.0Q25.6 -35.7 26.1 -36.4Q26.7 -37.0 27.5 -37.0L90.3 -37.0Q91.0 -37.0 91.6 -36.4Q92.1 -35.7 92.1 -35.0Q92.1 -34.2 91.6 -33.6Q91.0 -33.0 90.3 -33.0L27.5 -33.0Z", "a": 20.0, "b": 92.1}, "F": {"d": "M4.7 -0.7Q3.7 -0.7 3.7 -2.0Q3.8 -2.2 3.9 -2.9Q4.0 -3.5 4.3 -3.8Q4.6 -4.2 5.0 -4.2Q11.1 -4.2 13.5 -4.9Q14.8 -5.3 15.4 -7.6L29.1 -62.5Q29.3 -63.5 29.3 -63.9Q29.3 -65.0 28.1 -65.1Q26.2 -65.5 20.9 -65.5Q19.9 -65.5 19.9 -66.8Q20.0 -67.0 20.1 -67.7Q20.3 -68.3 20.5 -68.6Q20.8 -69.0 21.2 -69.0L74.0 -69.0Q75.0 -69.0 75.0 -67.7L72.6 -47.0Q72.6 -46.7 72.3 -46.4Q71.9 -46.1 71.6 -46.1L70.7 -46.1Q69.7 -46.1 69.7 -47.4Q70.3 -51.9 70.3 -54.8Q70.3 -59.8 68.2 -62.1Q66.0 -64.5 62.7 -65.0Q59.5 -65.5 53.7 -65.5L43.0 -65.5Q40.3 -65.5 39.4 -65.0Q38.5 -64.6 37.8 -62.1L31.4 -36.6L38.9 -36.6Q42.6 -36.6 44.9 -37.0Q47.2 -37.4 48.7 -38.5Q50.2 -39.6 51.2 -41.7Q52.2 -43.9 53.1 -47.4Q53.4 -48.3 54.1 -48.3L55.0 -48.3Q56.0 -48.3 56.0 -47.0L49.9 -22.3Q49.5 -21.4 48.9 -21.4L48.0 -21.4Q47.0 -21.4 47.0 -22.7Q47.3 -23.7 47.4 -24.4Q47.6 -25.1 47.8 -26.4Q48.0 -27.7 48.0 -28.7Q48.0 -31.5 45.5 -32.3Q42.9 -33.1 38.8 -33.1L30.6 -33.1L24.1 -7.2Q23.9 -6.2 23.9 -6.2Q23.9 -5.0 24.6 -4.9Q27.2 -4.2 34.8 -4.2Q35.8 -4.2 35.8 -2.9Q35.5 -1.5 35.2 -1.1Q35.1 -0.7 34.1 -0.7L4.7 -0.7Z", "a": 0.0, "b": 75.0}, "A": {"d": "M4.5 -0.4Q3.5 -0.4 3.5 -1.7Q3.9 -3.9 4.8 -3.9Q8.8 -3.9 11.8 -5.5Q14.8 -7.2 16.9 -10.5Q17.1 -10.7 17.1 -10.7L52.8 -70.9Q53.6 -72.0 54.7 -72.0L56.0 -72.0Q56.3 -72.0 56.6 -71.9Q56.9 -71.8 57.1 -71.5Q57.3 -71.2 57.3 -70.9L63.4 -6.3Q63.4 -5.9 63.8 -5.0Q64.8 -3.9 71.3 -3.9Q72.3 -3.9 72.3 -2.6Q72.0 -1.3 71.8 -0.9Q71.5 -0.4 70.6 -0.4L45.6 -0.4Q44.7 -0.4 44.7 -1.7Q45.2 -3.9 46.0 -3.9Q53.9 -3.9 54.4 -6.6L52.9 -23.1L28.2 -23.1L20.2 -9.7Q19.5 -8.6 19.5 -7.2Q19.5 -5.5 21.2 -4.7Q22.9 -3.9 24.9 -3.9Q25.9 -3.9 25.9 -2.6Q25.5 -1.2 25.3 -0.8Q25.1 -0.4 24.2 -0.4L4.5 -0.4ZM30.2 -26.6L52.5 -26.6L49.5 -59.0L30.2 -26.6Z", "a": 0.0, "b": 72.3}};for(const k in GL)GL[k].p=new Path2D(GL[k].d);
+const GY=860;
+
+/* each step lists what changes: [value, duration, delay, easing] */
+const base={intro:0,snow:1,boots:0,shoes:0,area:0,press:0,pa:0,paOn:0,sh:0,big:0,arr:0,rows:0,rowP:0,fm:0,pin:0,push:0,wind:0,gust:0};
+const steps=[
+ {word:'',p:{intro:[1,1.8,.1,'lin']}},
+ {word:'Boots',p:{boots:[1,1.9,.3,'lin']}},
+ {word:'Snowshoes',p:{shoes:[1,1.9,.3,'lin']}},
+ {word:'Same force, different area',p:{area:[1,1.4,.4,'lin']}},
+ {word:'Pressure',c:PINK,p:{press:[1,1.8,.4,'lin']}},
+ {word:'1 pascal',p:{snow:[0,.7,0],pa:[1,.9,.6],paOn:[1,2.4,1.3,'lin']}},
+ {word:'One big push',p:{pa:[0,.6,0],sh:[1,.9,.5],big:[1,1.1,1.3,'back'],rows:[1,1.4,1.4,'lin']}},
+ {word:'Share it out',p:{arr:[1,2.6,.4,'lin'],rowP:[1,.8,2.6]}},
+ {word:'Force divided by area',p:{fm:[1,3,.3,'lin']}},
+ {word:'Bigger force',p:{arr:[2,2.4,.4,'lin']}},
+ {word:'Smaller area',p:{arr:[3,2.4,.4,'lin']}},
+ {word:'Even smaller',p:{arr:[4,2.4,.4,'lin']}},
+ {word:'Drawing pin',p:{sh:[0,.7,0],rows:[0,.5,0,'lin'],rowP:[0,.4,0],fm:[0,.5,0,'lin'],pin:[1,1.1,.6]}},
+ {word:'Same push, tiny point',c:PINK,p:{push:[1,3.4,.4,'lin']}},
+ {word:'Next: wind',p:{pin:[0,.7,0],wind:[1,1,.6],gust:[1,2,1.2,'lin']}}
+];
+steps.reduce((a,s)=>s.end={...a,...Object.fromEntries(Object.entries(s.p).map(([k,v])=>[k,v[0]]))},base);
+const val={...base},tw={};let step=0,word=steps[0],prevWord=null,wordT=-9,clock=0;
+function go(i,replay){
+  if(i<0||i>=steps.length)return;const fwd=i>step||replay;
+  if(replay){Object.assign(val,i?steps[i-1].end:base);for(const k in tw)delete tw[k];}
+  const S=steps[i];
+  for(const k in base){const sp=fwd&&S.p[k],to=S.end[k];if(!sp&&val[k]===to){delete tw[k];continue;}
+    tw[k]={from:val[k],to,t0:clock+(sp?sp[2]||0:0),d:sp?sp[1]:(fwd?.5:.9),e:E[sp&&sp[3]||'io']};}
+  prevWord=replay?null:word;word=S;wordT=clock+(fwd?.35:.1);step=i;
+}
+function tick(){for(const k in tw){const t=tw[k];if(clock<t.t0)continue;if(!t.go){t.go=1;t.from=val[k];}
+  const u=clamp((clock-t.t0)/t.d);val[k]=lerp(t.from,t.to,t.e(u));if(u>=1){val[k]=t.to;delete tw[k];}}}
+
+
+/* ===== drawing helpers ===== */
+const FONT=(s,w=700)=>`${w} ${s}px Helvetica,"Helvetica Neue",Arial,sans-serif`;
+let A=1;                                                        // opacity of the current scene
+const text=(s,x,y,c,z=34,al='left',o=1)=>{if(o*A<=0)return;g.globalAlpha=clamp(o)*A;g.font=FONT(z);g.letterSpacing=z>60?'-1.5px':'-.2px';g.textAlign=al;g.textBaseline='alphabetic';g.fillStyle=c;g.fillText(s,x,y);g.textAlign='left';g.globalAlpha=A;};
+const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+const poly=(p,c)=>{g.fillStyle=c;g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();};
+/* arrow whose TIP is at (x,y); ang 0 points down */
+function arrow(x,y,len,w,c,ang=0,o=1){if(len<1.5||o<=0)return;const H=w*1.3,h=Math.min(H,len*.6),q=h/H,hw=w*1.25*q,s=w/2*Math.min(1,.4+q*.6);
+  g.save();g.globalAlpha=A*clamp(o);g.translate(x,y);g.rotate(ang);g.beginPath();g.moveTo(-s,-len);g.lineTo(-s,-h);g.lineTo(-hw,-h);g.lineTo(0,0);g.lineTo(hw,-h);g.lineTo(s,-h);g.lineTo(s,-len);g.closePath();g.fillStyle=c;g.fill();g.restore();}
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,t)=>{const p=hex(a),q=hex(b);return`rgb(${p.map((v,i)=>Math.round(lerp(v,q[i],t))).join()})`;};
+
+/* ===== 1. snow ===== */
+const SY=585,P1=510,P2=1290,flakes=Array.from({length:70},()=>({x:Math.random()*2200-140,y:Math.random()*SY,v:26+Math.random()*34,r:2+Math.random()*3.5,p:Math.random()*6}));
+function pose(u,deep){const f=E.in(seg(u,0,.4)),s=E.out(seg(u,.38,.75));return{y:SY-(1-f)*760+deep*s,sink:deep*s,vis:clamp(u*9)};}
+function person(x,y,wide){                                      // y is the sole of the foot
+  const st=wide?82:36,hip=y-168;
+  poly([[x-34,hip-6],[x-2,hip-6],[x-st+17,y-24],[x-st-17,y-24]],MID);poly([[x+34,hip-6],[x+2,hip-6],[x+st-17,y-24],[x+st+17,y-24]],MID);
+  poly([[x-50,y-306],[x+50,y-306],[x+42,hip],[x-42,hip]],NAVY);
+  poly([[x-50,y-306],[x-38,y-262],[x-74,y-176],[x-94,y-184]],NAVY);poly([[x+50,y-306],[x+38,y-262],[x+74,y-176],[x+94,y-184]],NAVY);
+  box(x-12,y-322,24,18,SKIN);g.fillStyle=SKIN;g.beginPath();g.arc(x,y-352,36,0,7);g.fill();
+  g.fillStyle=NAVY;g.beginPath();g.arc(x,y-358,37,Math.PI,0);g.fill();
+  for(const s of[-1,1]){box(x+s*st-23,y-(wide?38:30),46,30,NAVY);if(wide)box(x+s*st-74,y-9,148,9,NAVY);}
+}
+function snow(t){
+  A=val.snow;if(A<=0)return;const i=val.intro,b=pose(val.boots,112),s=pose(val.shoes,28);
+  g.globalAlpha=A;const top=GY-(GY-SY)*E.io(seg(i,.25,.9));
+  const D=[[P1-36,23,b.sink],[P1+36,23,b.sink],[P2-82,74,s.sink],[P2+82,74,s.sink]];
+  g.fillStyle=LINE;for(const f of flakes){const y=(f.y+t*f.v)%SY;g.globalAlpha=A*seg(i,.5,1)*.9*clamp((SY-y)/40);g.beginPath();g.arc(f.x+Math.sin(t*.7+f.p)*16,y,f.r,0,7);g.fill();}
+  g.globalAlpha=A;box(XL,top,XR-XL,GY-top,PALE);
+  /* holes left behind by the feet */
+  for(const[x,w,d]of D)if(d>0){box(x-w,SY-1,w*2,d+1,'#fff');}
+  if(b.vis>0){g.globalAlpha=A*b.vis;person(P1,b.y,false);}if(s.vis>0){g.globalAlpha=A*s.vis;person(P2,s.y,true);}
+  g.globalAlpha=A;const ar=val.area,f=E.back(seg(ar,0,.4));
+  for(const[x,p]of[[P1,b],[P2,s]]){arrow(x,p.y-402,120*f,46,VIO);text('600 N',x+74,p.y-450,VIO,40,'left',seg(ar,.2,.45));}
+  /* the area each foot presses on */
+  const w=E.io(seg(ar,.45,.85));for(const[x,h]of[[P1-36,23],[P1+36,23]])box(x-h*w,b.y+1,h*2*w,9,VIO);for(const[x,h]of[[P2-82,74],[P2+82,74]])box(x-h*w,s.y+1,h*2*w,9,VIO);
+  text('Small area',P1+165,690,NAVY,38,'left',seg(ar,.6,.95));text('Large area',P2+190,690,NAVY,38,'left',seg(ar,.6,.95));
+  /* the same total push: 2 long arrows, or 8 short ones */
+  const q=val.press,l=k=>E.back(seg(q,k*.05,k*.05+.45));
+  [-36,36].forEach((d,k)=>arrow(P1+d,b.y+14+112*l(k),112*l(k),26,PINK));
+  [-137,-100,-64,-27,27,64,100,137].forEach((d,k)=>arrow(P2+d,s.y+14+28*l(k),28*l(k),20,PINK));
+  text('High pressure',P1+165,742,PINK,38,'left',seg(q,.55,.85));text('Low pressure',P2+190,742,PINK,38,'left',seg(q,.65,.95));
+}
+
+/* ===== 2. one pascal ===== */
+const iso=(cx,cy,a,b)=>(i,j)=>[cx+(i-j)*a,cy+(i+j)*b];
+function tile(c,a,b,th,o=1,col=NAVY){const[x,y]=c;g.globalAlpha=A*o;poly([[x,y-b],[x+a,y],[x,y+b],[x-a,y]],col);poly([[x-a,y],[x,y+b],[x,y+b+th],[x-a,y+th]],MID);poly([[x+a,y],[x,y+b],[x,y+b+th],[x+a,y+th]],VIO);g.globalAlpha=A;}
+function pascal(){
+  A=val.pa;if(A<=0)return;const u=val.paOn,c=[560,560],a=330,b=165;tile(c,a,b,26);
+  text('1 m',352,712,MID,40,'right',1);text('1 m',768,712,MID,40,'left',1);
+  const y=lerp(150,540,E.in(seg(u,0,.28)))-Math.abs(Math.sin(seg(u,.28,.5)*Math.PI*2))*26*(1-seg(u,.28,.5));
+  g.globalAlpha=A*clamp(u*10);g.fillStyle=SKIN;g.beginPath();g.arc(546,y-38,40,0,7);g.arc(576,y-38,40,0,7);g.fill();g.lineWidth=6;g.strokeStyle=MID;g.lineCap='round';g.beginPath();g.moveTo(561,y-70);g.quadraticCurveTo(562,y-92,574,y-102);g.stroke();
+  g.fillStyle=VIO;g.beginPath();g.ellipse(592,y-92,20,9,-.5,0,7);g.fill();g.globalAlpha=A;
+  const k=E.back(seg(u,.5,.75));arrow(561,y-116,120*k,40,PINK);text('1 N',606,y-190,PINK,44,'left',seg(u,.6,.8));
+  text('1 Pa',1120,430,PINK,150,'left',seg(u,.62,.85));text('= 1 newton on',1124,520,NAVY,58,'left',seg(u,.72,.92));text('1 square metre',1124,592,NAVY,58,'left',seg(u,.72,.92));
+}
+
+/* ===== 3. sharing a force: every small arrow is 100 N ===== */
+const TA=132,TB=66,at=iso(470,540,TA,TB),PL=54,ST=[{n:6,f:600,a:6},{n:6,f:600,a:6},{n:12,f:1200,a:6},{n:12,f:1200,a:3},{n:12,f:1200,a:2}];
+const TL=[[1,0],[0,0],[2,0],[0,1],[1,1],[2,1]];                 // order in which square metres are kept
+const mid=at(1,.5);
+function slot(s,k){                                             // where small arrow k sits in arrangement s
+  if(s===0)return{x:mid[0],y:mid[1]-k*PL,h:k,d:1.5};
+  const a=ST[s].a,q=TL[k%a],h=Math.floor(k/a),c=at(q[0],q[1]);return{x:c[0],y:c[1]-h*PL,h,d:q[0]+q[1]};
+}
+function share(){
+  A=val.sh;if(A<=0)return;const v=val.arr,s=Math.min(3,Math.floor(v)),u=v-s;
+  const has=(st,k)=>k<ST[st].a?1:0;
+  TL.map((q,k)=>({q,k})).sort((a,b)=>a.q[0]+a.q[1]-b.q[0]-b.q[1]).forEach(({q,k})=>{const p=at(q[0],q[1]),o=lerp(has(s,k),has(s+1,k),E.io(has(s+1,k)?seg(u,0,.4):seg(u,.45,.8)));
+    if(o<=0)return;tile([p[0],p[1]+(1-o)*120],TA-3,TB-1.5,20,o);});
+  const N=12,P=[];
+  for(let k=0;k<N;k++){const a=k<ST[s].n?slot(s,k):null,b=slot(s+1,k);if(k>=ST[s+1].n&&!a)continue;
+    const d=k/ST[s+1].n*.45,f=E.io(seg(u,d,d+.5)),from=a||{x:b.x,y:b.y-420,h:b.h,d:b.d};
+    P.push({x:lerp(from.x,b.x,f),y:lerp(from.y,b.y,f)-(a?Math.sin(Math.PI*f)*90:0),d:lerp(from.d,b.d,f)*10-lerp(from.h,b.h,f)*.1,o:a?1:clamp(f*3),c:s===0?f:1});}
+  P.sort((a,b)=>a.d-b.d);const solid=s===0?1-clamp(u*14):0,B=val.big;
+  if(solid>0&&B>0){const L=PL*6;arrow(mid[0],mid[1]-(1-B)*60,L*B,60,VIO,0,solid*clamp(B*2));}
+  if(solid<1)for(const p of P)arrow(p.x,p.y,PL-5,30,mix(VIO,PINK,p.c),0,p.o*(1-solid));
+  if(v>0)for(const o of[clamp(v*3)]){arrow(150,822,PL-5,30,PINK,0,o);text('= 100 N',204,812,MID,34,'left',o);}
+  rows(s,u);
+}
+function rows(s,u){
+  const X=1130,r=val.rows,a=ST[s],b=ST[s+1],k=E.io(seg(u,.35,.9)),num=(y,v,un,c,o)=>{text(v,X,y,c,100,'left',o);g.font=FONT(100);g.letterSpacing='-1.5px';const w=g.measureText(v).width;text(un,X+w+20,y,c,54,'left',o);};
+  const o1=seg(r,0,.35),o2=seg(r,.45,.8),o3=val.rowP;
+  text('Force',X,110,MID,36,'left',o1);num(204,fmt(lerp(a.f,b.f,k)),'N',VIO,o1);
+  g.globalAlpha=A*o2;box(X,240,660,3,LINE);text('÷  Area',X,296,MID,36,'left',o2);num(390,String(Math.round(lerp(a.a,b.a,k))),'m²',NAVY,o2);
+  g.globalAlpha=A*o3;box(X,426,660,3,LINE);text('=  Pressure',X,482,MID,36,'left',o3);
+  const pr=S=>S===0?100:ST[S].f/ST[S].a;num(576,fmt(lerp(pr(s),pr(s+1),k)),'Pa',PINK,o3);
+  /* formula */
+  const f=val.fm;if(f<=0)return;const Z=1.15,gl=(q,x,y,c,o)=>{o=E.back(o);if(o<=0)return;const m=(q.a+q.b)/2;g.save();g.globalAlpha=A*clamp(o*1.5);g.translate(x,y+(1-o)*34);const z=Z*lerp(.6,1,o);g.scale(z,z);g.translate(-m,0);g.fillStyle=c;g.fill(q.p);g.restore();};
+  gl(GL.P,1180,756,PINK,seg(f,0,.2));gl(GL.eq,1310,756,NAVY,seg(f,.25,.4));gl(GL.F,1448,706,VIO,seg(f,.42,.6));
+  const w=130*E.io(seg(f,.58,.7));g.globalAlpha=A;box(1448-w/2,726,w,6,NAVY);gl(GL.A,1448,820,NAVY,seg(f,.7,.9));
+  text('pressure',1180,812,PINK,28,'center',seg(f,.1,.25));text('force',1540,698,VIO,28,'left',seg(f,.5,.65));text('area',1540,800,NAVY,28,'left',seg(f,.78,.95));
+}
+
+/* ===== 4. drawing pin ===== */
+function pin(t){
+  A=val.pin;if(A<=0)return;const u=val.push,go=E.io(seg(u,.45,.8)),x=go*150,Y=440;
+  g.globalAlpha=A;box(1130,150,XR-1130,GY-150,PALE);box(1130,150,6,GY-150,NAVY);
+  /* thumb */
+  g.fillStyle=SKIN;g.beginPath();g.moveTo(XL-20,Y-105);g.lineTo(420+x,Y-105);g.bezierCurveTo(600+x,Y-105,612+x,Y+105,420+x,Y+105);g.lineTo(XL-20,Y+105);g.closePath();g.fill();
+  /* pin: wide head, sharp point */
+  if(go>0)box(1136,Y-9,Math.max(0,1128+x-1136),18,'#fff');
+  g.fillStyle=NAVY;g.beginPath();g.moveTo(560+x,Y-150);g.lineTo(596+x,Y-150);g.lineTo(596+x,Y-26);g.lineTo(690+x,Y-13);g.lineTo(980+x,Y-9);g.lineTo(1128+x,Y);g.lineTo(980+x,Y+9);g.lineTo(690+x,Y+13);g.lineTo(596+x,Y+26);g.lineTo(596+x,Y+150);g.lineTo(560+x,Y+150);g.closePath();g.fill();
+  const f=E.back(seg(u,0,.22));arrow(440+x,Y,230*f,62,VIO,-Math.PI/2);text('Push',210+x,Y-52,NAVY,38,'left',seg(u,.12,.25));
+  /* spread over the head, then all at the point: 8 x 24 = 192 */
+  const a=k=>E.back(seg(u,.2+k*.012,.42+k*.012));for(let k=0;k<8;k++)arrow(550+x,Y-131+k*37.4,24*a(k),19,PINK,-Math.PI/2);
+  const p=E.back(seg(u,.72,.95));arrow(1140+x+192*p,Y,192*p,34,PINK,-Math.PI/2);
+  text('Large area',578+x,Y-228,NAVY,38,'center',seg(u,.3,.42));text('Low pressure',578+x,Y-180,PINK,38,'center',seg(u,.36,.48));
+  text('Tiny area',1240+x,Y-118,NAVY,38,'center',seg(u,.78,.9));text('High pressure',1240+x,Y-70,PINK,38,'center',seg(u,.84,.96));
+}
+
+/* ===== 5. wind, one arrow on every square metre ===== */
+const gusts=Array.from({length:46},()=>({x:Math.random(),y:130+Math.random()*640,v:.45+Math.random()*.4,l:90+Math.random()*170}));
+function wind(t){
+  A=val.wind;if(A<=0)return;const X=980,Y=742,du=[118,-66],dv=[0,-196],q=(i,j)=>[X+du[0]*i,Y+du[1]*i+dv[1]*j];
+  g.lineCap='round';for(const s of gusts){const L=X+60-XL,x=XL+((s.x+t*s.v)%1)*(L+300)-150,e=Math.min(x,X-20);if(e-s.l>e)continue;g.globalAlpha=A*val.gust*.34*clamp((X-20-x+s.l)/s.l);g.strokeStyle=VIO;g.lineWidth=3.5;if(x-s.l<X-20){g.beginPath();g.moveTo(x-s.l,s.y);g.lineTo(e,s.y);g.stroke();}}
+  g.globalAlpha=A;
+  poly([q(3,0),[q(3,0)[0]+34,q(3,0)[1]],[q(3,2)[0]+34,q(3,2)[1]],q(3,2)],VIO);poly([q(0,2),q(3,2),[q(3,2)[0]+34,q(3,2)[1]],[q(0,2)[0]+34,q(0,2)[1]]],MID);
+  for(let i=2;i>=0;i--)for(let j=0;j<2;j++){const a=q(i+.012,j+.01),b=q(i+.988,j+.01),c=q(i+.988,j+.99),d=q(i+.012,j+.99);poly([a,b,c,d],NAVY);}
+  for(let i=2;i>=0;i--)for(let j=1;j>=0;j--){const k=(2-i)*2+(1-j),c=q(i+.5,j+.5),l=E.back(seg(val.gust,.1+k*.07,.5+k*.07));arrow(c[0],c[1],150*l*(1+.03*Math.sin(t*7+k)),32,PINK,-Math.PI/2);}
+  text('1 m²',q(3,2)[0]+70,q(3,1.45)[1],NAVY,44,'left',seg(val.gust,.6,.9));text('Same push on every',q(3,2)[0]+70,q(3,1.45)[1]+74,NAVY,38,'left',seg(val.gust,.7,1));text('square metre',q(3,2)[0]+70,q(3,1.45)[1]+120,NAVY,38,'left',seg(val.gust,.7,1));
+}
+function scenes(t){snow(t);pascal();share();pin(t);wind(t);A=1;g.globalAlpha=1;box(XL,GY,(XR-XL)*E.io(seg(val.intro,0,.35)),5,NAVY);box(XL,GY+5,XR-XL,900,'#fff');}
+
+function band(){
+  const draw=(S,off)=>{if(!S||!S.word)return;g.font=FONT(92);g.letterSpacing='-1.5px';g.fillStyle=S.c||NAVY;g.textAlign='left';g.textBaseline='alphabetic';g.fillText(S.word,100,980+off);};
+  g.save();g.beginPath();g.rect(XL,GY+34,XR-XL,120);g.clip();const a=clamp((clock-wordT+.3)/.45),b=clamp((clock-wordT)/.75);
+  if(prevWord&&a<1)draw(prevWord,-130*E.in(a));if(b>0)draw(word,130*(1-E.expo(b)));g.restore();
+}
+let W,H,K,OX,OY,dpr,XL,XR;
+function size(){dpr=Math.max(1,Math.min(devicePixelRatio||1,3200/innerWidth,2));W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);K=Math.min(W/1920,H/1080);OX=(W-1920*K)/2;OY=(H-1080*K)/2;XL=-OX/K;XR=1920+OX/K;}
+addEventListener('resize',size);size();let last=performance.now();
+function frame(now){clock+=Math.min(.1,(now-last)/1000);last=now;tick();
+  g.setTransform(dpr,0,0,dpr,0,0);g.globalAlpha=1;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.setTransform(K*dpr,0,0,K*dpr,OX*dpr,OY*dpr);
+  scenes(clock);band();requestAnimationFrame(frame);}
+const next=()=>go(step+1),back=()=>go(step-1);
+let idleT;const idle=()=>document.body.classList.add('idle');
+addEventListener('pointermove',()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(idle,2000);});
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  const m={ArrowRight:next,PageDown:next,' ':next,ArrowLeft:back,PageUp:back,r:()=>go(step,true),R:()=>go(step,true),Home:()=>go(0,true),
+    f:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}[e.key==='F'?'f':e.key];
+  if(m){e.preventDefault();clearTimeout(idleT);idle();m();}});
+go(0,true);requestAnimationFrame(n=>{last=n;requestAnimationFrame(frame);});
+</script>
+</body>
+</html>
