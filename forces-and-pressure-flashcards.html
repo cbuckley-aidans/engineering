@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forces and Pressure Flashcards</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='7' y='13' width='32' height='44' rx='5' fill='%231b1f45' stroke='%23fff' stroke-width='2.5' transform='rotate(-12 23 35)'/%3E%3Crect x='24' y='8' width='32' height='44' rx='5' fill='%23ea008a' stroke='%23fff' stroke-width='2.5' transform='rotate(9 40 30)'/%3E%3Crect x='31' y='17' width='15' height='4' rx='2' fill='%23fff' transform='rotate(9 40 30)'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --navy: #1b1f45;
+        --pink: #ea008a;
+        --mid-grey: #9a9a9a;
+        --light-grey: #e8e8e8;
+        --blank: #f0f3f6;
+        --tint: #e9ecf5;
+        --cond: 'Barlow Condensed', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --ease: cubic-bezier(.2,.8,.2,1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #eaeaea; color: var(--navy);
+        display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
+    sub { font-size: .62em; line-height: 0; }
+    .stage { width: 1280px; height: 720px; background: #fff; border-top: 6px solid var(--navy); position: relative; padding: 36px 64px 0; flex-shrink: 0; overflow: hidden; transform-origin: center; }
+    .top { gap: 24px; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid var(--navy); padding-bottom: 12px; height: 70px; }
+    .sheet-title { white-space: nowrap; flex: 1; min-width: 0; overflow: hidden; font-family: var(--cond); font-size: 34px; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; margin: 0; line-height: 1; }
+    .sheet-title span { color: var(--pink); }
+    .topr { display: flex; align-items: center; gap: 22px; }
+    .counter { white-space: nowrap; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; color: var(--mid-grey); text-transform: uppercase; display: flex; align-items: center; gap: 22px; }
+    .counter b { color: var(--navy); }
+    .snd { width: 40px; height: 40px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; color: var(--navy); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .snd svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .snd.on { background: var(--navy); color: #fff; }
+    .content { position: absolute; left: 64px; right: 64px; top: 124px; bottom: 108px; }
+    .caption { position: absolute; left: 64px; right: 64px; bottom: 28px; min-height: 60px; display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 500; line-height: 1.32; }
+    .caption::before { content: ''; width: 10px; height: 10px; background: var(--pink); flex-shrink: 0; }
+    .caption .txt { flex: 1; }
+    .caption b { color: var(--pink); font-weight: 800; }
+    .caption b.no { color: var(--navy); }
+    .caption .in { animation: capIn .45s var(--ease); display: block; }
+    @keyframes capIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--pink); width: 0; transition: width .6s var(--ease); }
+    .btns { display: flex; gap: 12px; flex-shrink: 0; }
+    .next, .btn2 { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; border-radius: 8px; padding: 12px 30px; cursor: pointer; }
+    .next { background: var(--pink); color: #fff; border: 3px solid var(--pink); }
+    .next:disabled { background: #c3c6d0; border-color: #c3c6d0; cursor: default; }
+    .btn2 { background: #fff; color: var(--navy); border: 3px solid var(--navy); }
+    .btn2:hover { background: var(--blank); }
+    button:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+    .next:focus-visible { outline-color: var(--navy); }
+    .pop-in { animation: capIn .45s var(--ease); }
+    @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes flow { to { stroke-dashoffset: -48; } }
+
+    /* svg text */
+    svg { display: block; }
+    .vis { overflow: hidden; }
+    .halo { paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+    .num, .lbs, .lg, .ax { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; fill: var(--navy); }
+    .num { font-size: 22px; font-weight: 800; }
+    .lbs { font-size: 17px; font-weight: 700; }
+    .lg { font-size: 17px; font-weight: 600; }
+    .ax { font-size: 15px; font-weight: 600; fill: var(--mid-grey); }
+    .lb, .lbg, .bd, .qm, .bigl, .eq { font-family: var(--cond); fill: var(--navy); }
+    .lb { font-size: 19px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .lbg { font-size: 18px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; fill: var(--mid-grey); }
+    .bd { font-size: 19px; font-weight: 900; }
+    .qm { font-size: 30px; font-weight: 900; }
+    .bigl { font-size: 36px; font-weight: 900; }
+    .eq { font-size: 64px; font-weight: 800; }
+    .eqs { font-size: 34px; font-weight: 800; }
+    .wind { stroke-dasharray: 30 18; animation: flow 1s linear infinite; }
+
+    /* home */
+    .decks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px; height: 100%; align-items: center; padding-right: 12px; }
+    .deck { position: relative; height: 430px; background: none; border: none; padding: 0; cursor: pointer; font-family: inherit; color: var(--navy); text-align: left; }
+    .deck::before, .deck::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--navy); border-radius: 14px; transition: transform .35s var(--ease); }
+    .deck::before { transform: translate(12px, 12px); background: var(--navy); }
+    .deck::after { transform: translate(6px, 6px); background: #fff; }
+    .dface { position: absolute; inset: 0; z-index: 1; border: 3px solid var(--navy); border-radius: 14px; background: #fff; padding: 20px 20px 18px; display: flex; flex-direction: column; transition: transform .35s var(--ease), border-color .2s; }
+    .deck:hover .dface, .deck:focus-visible .dface { transform: translate(-4px, -10px) rotate(-1.5deg); border-color: var(--pink); }
+    .deck:hover::after { transform: translate(9px, 4px) rotate(1.5deg); }
+    .deck:focus-visible { outline: none; }
+    .dface svg { width: 100%; height: 124px; }
+    .dname { font-family: var(--cond); font-size: 37px; font-weight: 900; color: var(--pink); line-height: 1; margin-top: auto; }
+    .dmeta { gap: 8px; font-size: 17px; display: flex; justify-content: space-between; border-top: 3px solid var(--navy); margin-top: 16px; padding-top: 10px; font-family: var(--cond); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--mid-grey); }
+    .dmeta span { white-space: nowrap; }
+
+    /* deck screen */
+    .dscreen { display: grid; grid-template-columns: 340px 1fr; gap: 48px; height: 100%; }
+    .dscreen .deck { height: 470px; cursor: default; }
+    .dscreen .deck:hover .dface { transform: none; border-color: var(--navy); }
+    .dscreen .deck:hover::after { transform: translate(6px, 6px); }
+    .dscreen .dface svg { height: 170px; }
+    .dscreen .dname { font-size: 46px; }
+    .dstate { font-size: 20px; font-weight: 600; line-height: 1.3; margin-top: 12px; }
+    .sccol { display: flex; flex-direction: column; min-height: 0; }
+    .sch { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .sch button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--navy); background: none; border: none; cursor: pointer; padding: 0; }
+    .sclist { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 2px 8px 4px 2px; }
+    .scrow { display: grid; grid-template-columns: 30px 60px 1fr auto auto; align-items: center; gap: 14px; border: 3px solid var(--navy); border-radius: 8px; padding: 10px 14px; background: #fff; font-family: inherit;
+        font-size: 20px; font-weight: 600; color: var(--navy); text-align: left; cursor: pointer; line-height: 1.25; min-height: 84px; transition: opacity .2s, background-color .2s; }
+    .scrow:hover { background: #f6f7fb; }
+    .scrow .box { width: 30px; height: 30px; border: 3px solid var(--navy); border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: background-color .2s, border-color .2s; }
+    .scrow .box svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+    .scrow.on .box { background: var(--pink); border-color: var(--pink); }
+    .scrow.on .box svg { opacity: 1; }
+    .scrow:not(.on) { opacity: .5; border-style: dashed; }
+    .scrow .code { font-family: var(--cond); font-size: 25px; font-weight: 900; }
+    .scrow .n { font-family: var(--cond); font-size: 18px; font-weight: 800; color: var(--mid-grey); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+
+    /* play */
+    .play { display: grid; grid-template-columns: 612px 1fr; gap: 32px; height: 100%; align-items: center; }
+    .cwrap { position: relative; width: 584px; height: 470px; perspective: 1800px; }
+    .stk { position: absolute; inset: 0; border-radius: 14px; background: var(--navy); border: 3px solid var(--navy); transition: transform .4s var(--ease), opacity .3s; }
+    .stk::after { content: ''; position: absolute; inset: 8px; border: 2px solid rgba(234,0,138,.5); border-radius: 8px; }
+    .card { position: absolute; inset: 0; transform-style: preserve-3d; z-index: 5; }
+    .face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; border: 3px solid var(--navy); border-radius: 14px; background: #fff; overflow: hidden; display: flex; flex-direction: column; }
+    .face.back { transform: rotateY(180deg); }
+    .front { padding: 22px 28px 20px; }
+    .fmeta { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+    .sctag { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--navy); border-radius: 6px; padding: 5px 12px 4px; line-height: 1; }
+    .tchip { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--pink); border: 3px solid var(--pink); border-radius: 6px; padding: 2px 10px 1px; white-space: nowrap; }
+    .lgc { margin-left: auto; font-family: var(--cond); font-size: 19px; font-weight: 800; letter-spacing: .06em; color: var(--mid-grey); text-transform: uppercase; }
+    .fq { font-size: 25px; font-weight: 700; line-height: 1.25; margin-top: 14px; position: relative; z-index: 1; }
+    .front.t .fq { font-size: 34px; font-weight: 800; line-height: 1.2; margin: auto 0; }
+    .front.t:not(.hasf) .fq { padding-bottom: 30px; }
+    .fbar { align-self: flex-start; font-size: 23px; font-weight: 800; background: var(--tint); border-left: 6px solid var(--pink); padding: 7px 18px; margin-top: 12px; position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 2px 30px; }
+    .fbar span { white-space: nowrap; }
+    .ghost { position: absolute; right: 16px; bottom: -40px; font-family: var(--cond); font-weight: 900; font-size: 210px; color: var(--blank); line-height: 1; pointer-events: none; z-index: 0; }
+    .fvis { flex: 1; min-height: 0; margin-top: 10px; display: flex; align-items: center; justify-content: center; position: relative; }
+    .fvis > svg { width: 100%; height: 100%; }
+    .pat { background: var(--navy); border-color: var(--navy); }
+    .pat svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .pcode { position: absolute; left: 30px; top: 22px; font-family: var(--cond); font-size: 56px; font-weight: 900; color: #fff; line-height: 1; }
+    .bhead { display: flex; align-items: center; gap: 12px; padding: 14px 26px; color: #fff; font-family: var(--cond); font-size: 40px; font-weight: 900; text-transform: uppercase; letter-spacing: .02em; line-height: 1; }
+    .bhead.ok { background: var(--pink); }
+    .bhead.no { background: var(--navy); }
+    .bhead svg { width: 36px; height: 36px; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .bsc { margin-left: auto; font-size: 22px; letter-spacing: .08em; opacity: .85; }
+    .bbody { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 28px 16px; position: relative; z-index: 1; }
+    .alab { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--mid-grey); }
+    .ans { font-size: 26px; font-weight: 800; line-height: 1.2; margin-top: 4px; }
+    .bhead.ok ~ .bbody .ans { color: var(--pink); }
+    .apic { height: 150px; margin-top: 6px; }
+    .apic svg { height: 100%; width: auto; }
+    .exp { font-size: 21px; font-weight: 500; line-height: 1.36; margin: 10px 0 0; }
+    .bbody.nov .exp { font-size: 24px; }
+    .bbody.nov .ans { font-size: 31px; }
+    .bvis { flex: 1; min-height: 0; margin-top: 10px; display: flex; justify-content: center; }
+    .bvis svg { width: 100%; height: 100%; }
+
+    /* options */
+    .opts { display: flex; flex-direction: column; gap: 12px; justify-content: center; height: 100%; }
+    .opt { display: flex; align-items: center; gap: 16px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 12px 18px; min-height: 96px;
+        font-family: inherit; font-size: 23px; font-weight: 600; color: var(--navy); text-align: left; line-height: 1.25; cursor: pointer;
+        transition: background-color .2s, border-color .2s, color .2s, opacity .25s, box-shadow .2s; position: relative; }
+    .opt.short { font-size: 28px; font-weight: 700; }
+    .l { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 24px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; transition: background-color .2s, color .2s; }
+    .l svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .l svg path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .35s .12s var(--ease) forwards; }
+    .opt:hover:not(:disabled), .pcard:hover:not(:disabled) { background: #f6f7fb; }
+    .opt:disabled, .pcard:disabled { cursor: default; }
+    .opt.right, .opt.right:hover { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .opt.right .l { background: #fff; color: var(--pink); }
+    .wrong { border-style: dashed !important; opacity: .5; animation: shake .4s; }
+    .reveal { border-color: var(--pink) !important; box-shadow: 0 0 0 5px rgba(234,0,138,.18); }
+    .reveal .l { background: var(--pink); }
+    .dim { opacity: .3; }
+    .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .pcard { position: relative; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 10px 8px 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; height: 224px;
+        font-family: inherit; color: var(--navy); transition: background-color .2s, border-color .2s, opacity .25s, box-shadow .2s; }
+    .pcard .l { position: absolute; left: 10px; top: 10px; width: 36px; height: 36px; font-size: 22px; z-index: 2; }
+    .pcard svg.vis { width: 100%; height: 196px; }
+    .pcard.right, .pcard.right:hover { border-color: var(--pink); background: #fff; box-shadow: 0 0 0 6px rgba(234,0,138,.22); }
+    .pcard.right .l { background: var(--pink); color: #fff; }
+
+    /* interactive cards */
+    .replay { position: absolute; right: 0; top: 0; display: flex; align-items: center; gap: 6px; font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        background: #fff; color: var(--navy); border: 3px solid var(--navy); border-radius: 6px; padding: 4px 11px 3px 8px; cursor: pointer; }
+    .replay svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .replay:hover { background: var(--blank); }
+    .tile { display: inline-flex; align-items: center; gap: 10px; font-family: inherit; font-size: 21px; font-weight: 700; color: var(--navy); background: #fff; border: 3px solid var(--navy); border-radius: 8px; padding: 8px 14px;
+        line-height: 1.2; cursor: grab; touch-action: none; position: relative; z-index: 2; box-shadow: 0 4px 0 #c3c6d0; transition: box-shadow .2s, border-color .2s, background-color .2s; }
+    .tile:hover { background: #f6f7fb; }
+    .tile.sel { border-color: var(--pink); box-shadow: 0 0 0 4px rgba(234,0,138,.22); }
+    .tile.drag { cursor: grabbing; z-index: 40; box-shadow: 0 14px 30px rgba(27,31,69,.25); border-color: var(--pink); }
+    .tile.right { background: var(--pink); color: #fff; border-color: var(--pink); box-shadow: none; }
+    .tile.wrong { border-style: dashed; background: var(--tint); box-shadow: none; animation: shake .4s; }
+    .tile:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+    .pool { display: flex; flex-wrap: wrap; gap: 14px; align-content: center; justify-content: center; background: var(--blank); border-radius: 12px; padding: 16px; height: 100%; }
+    .poolt { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+    .poolt .tile { justify-content: center; text-align: center; }
+    .wtile { font-size: 25px; padding: 10px 22px; white-space: nowrap; }
+    .kz { flex-direction: column; align-items: stretch; justify-content: center; gap: 12px; }
+    .ordtop { display: flex; align-items: center; gap: 10px; font-family: var(--cond); font-size: 17px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mid-grey); white-space: nowrap; }
+    .ordtop i { flex: 1; height: 3px; background: linear-gradient(90deg, var(--pink), var(--light-grey)); }
+    .ogrid { display: grid; gap: 8px; }
+    .slot { position: relative; border: 3px dashed #c3c6d0; border-radius: 10px; min-height: 58px; display: flex; align-items: center; justify-content: center; padding: 4px 6px 4px 38px; transition: border-color .2s, background-color .2s, box-shadow .2s; }
+    .hasf .slot { min-height: 46px; padding-top: 1px; padding-bottom: 1px; }
+    .hasf .ogrid { gap: 6px; }
+    .hasf .kz { gap: 8px; }
+    .slot > b { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-family: var(--cond); font-size: 24px; font-weight: 900; color: var(--mid-grey); }
+    .slot .sb { display: flex; justify-content: center; width: 100%; }
+    .slot:has(.tile) { border-style: solid; border-color: var(--light-grey); }
+    .slot .tile { box-shadow: none; font-size: 18px; padding: 5px 10px; width: 100%; justify-content: center; text-align: center; }
+    .slot.hover, .slot.armed:hover { border-color: var(--pink); background: rgba(234,0,138,.06); }
+    .bins { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: 100%; }
+    .bin { border: 3px solid var(--navy); border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; transition: box-shadow .2s; }
+    .bin h3 { margin: 0; padding: 6px 14px 5px; font-family: var(--cond); font-size: 24px; font-weight: 900; letter-spacing: .02em; color: #fff; background: var(--navy); line-height: 1.2; }
+    .bin.pk { border-color: var(--pink); }
+    .bin.pk h3 { background: var(--pink); }
+    .bin .sub { font-size: 15px; font-weight: 600; color: var(--mid-grey); padding: 5px 14px 0; }
+    .bin .area { flex: 1; display: flex; flex-direction: column; gap: 6px; justify-content: flex-start; padding: 8px; }
+    .bin .tile { box-shadow: none; font-size: 17px; padding: 5px 9px; justify-content: center; text-align: center; }
+    .bin.hover, .bin.armed { box-shadow: 0 0 0 5px rgba(234,0,138,.18); cursor: pointer; }
+    .ctext { font-size: 23px; font-weight: 600; line-height: 1.95; margin: 0; }
+    .blank { display: inline-flex; vertical-align: middle; min-width: 112px; height: 46px; border: 3px dashed #c3c6d0; border-radius: 8px; margin: 0 3px; align-items: center; justify-content: center; transition: border-color .2s, background-color .2s; }
+    .blank:has(.tile) { border-color: transparent; min-width: 0; }
+    .blank .bb { display: flex; }
+    .blank .tile { box-shadow: none; font-size: 21px; padding: 4px 11px; }
+    .blank.hover, .blank.armed:hover { border-color: var(--pink); background: rgba(234,0,138,.06); }
+    .hsw { height: 100%; border: 3px solid var(--navy); border-radius: 14px; background: #fff; overflow: hidden; display: flex; }
+    .hsw > svg { width: 100%; height: 100%; }
+    .hs { cursor: pointer; pointer-events: all; }
+    .hs:focus { outline: none; }
+    .hs .hdot { transition: fill .2s; }
+    .hs:hover .hbox, .hs:focus-visible .hbox { fill: var(--tint); }
+    .hs:hover .harr, .hs:focus-visible .harr { fill: #7b80b0; }
+    .hsv.done .hs { cursor: default; pointer-events: none; }
+    .hs.good .hdot { fill: var(--pink); stroke: var(--pink); }
+    .hs.good .htx { fill: #fff; }
+    .hs.bad .hdot { stroke-dasharray: 6 5; stroke: var(--navy); }
+    .hs.off { opacity: .3; }
+    .builder { flex-direction: column; }
+    .builder > svg { flex: 1 1 0; height: 0; min-height: 0; }
+    .ctl { display: flex; flex-direction: column; gap: 4px; padding: 7px 14px 9px; border-top: 3px solid var(--light-grey); }
+    .crow { display: grid; grid-template-columns: 1fr 52px 112px 52px; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; }
+    .crow output { text-align: center; font-family: var(--cond); font-size: 23px; font-weight: 800; }
+    .sbtn { width: 52px; height: 36px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; color: var(--navy); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .sbtn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+    .sbtn:hover { background: var(--blank); }
+    .sbtn:active { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .builder.done .ctl { opacity: .35; pointer-events: none; }
+    .prow { display: grid; grid-template-columns: 52px 1fr 52px 74px; gap: 12px; align-items: center; }
+    .prow input { width: 100%; height: 34px; accent-color: var(--pink); cursor: pointer; }
+    .prow output { font-family: var(--cond); font-size: 32px; font-weight: 900; text-align: right; }
+    .actext { font-size: 21px; line-height: 1.4; margin: 6px 0 0; font-weight: 600; }
+    .actext b { color: var(--pink); }
+    .alist { margin: 4px 0 0; padding-left: 26px; font-size: 20px; font-weight: 700; line-height: 1.36; }
+
+    /* buckles (shared with the other checking for understanding pages) */
+    .bcount { display: flex; align-items: center; gap: 8px; }
+    .counter-icon { width: 34px; height: 34px; display: block; }
+    .bcount .num { font-family: var(--cond); font-size: 34px; font-weight: 900; line-height: 1; }
+    .bcount .lbl { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+    .award { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.8); opacity: 0; pointer-events: none; z-index: 30;
+        background: #fff; border: 3px solid var(--pink); border-radius: 12px; padding: 24px 40px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+        box-shadow: 0 20px 50px rgba(27,31,69,.25); transition: opacity .3s, transform .35s var(--ease); }
+    .award.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .award.hide { opacity: 0; transform: translate(-50%, -60%) scale(.95); }
+    .award-img { width: 140px; height: auto; }
+    .award-text { font-family: var(--cond); font-size: 40px; font-weight: 900; color: var(--pink); text-transform: uppercase; letter-spacing: .04em; }
+    .confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 29; }
+    .bkmeta { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-family: var(--cond); font-size: 19px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--navy); }
+    .bkmeta img { width: 22px; height: 22px; }
+    .bkmeta span { color: var(--mid-grey); }
+    .scrow .bk { display: flex; align-items: center; gap: 4px; font-family: var(--cond); font-size: 18px; font-weight: 800; color: var(--navy); white-space: nowrap; }
+    .scrow .bk img, .bkchip img { width: 20px; height: 20px; }
+    .bkchip { display: inline-flex; align-items: center; gap: 4px; font-family: var(--cond); font-size: 16px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--navy); }
+    .rbk { display: flex; align-items: center; justify-content: center; gap: 10px; margin: -4px 0 10px; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .rbk img { width: 34px; height: 34px; }
+    .rbk b { color: var(--pink); font-size: 30px; }
+    .rbk span { color: var(--mid-grey); font-size: 18px; letter-spacing: .1em; }
+    .devcheck { position: absolute; left: 64px; top: 6px; z-index: 50; font-family: var(--cond); font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+        background: var(--navy); color: #fff; border: none; border-radius: 0 0 6px 6px; padding: 3px 10px; cursor: pointer; }
+    .devcheck.bad { background: var(--pink); }
+
+    /* piles */
+    .piles { display: flex; gap: 16px; }
+    .pile { white-space: nowrap; display: flex; align-items: center; gap: 8px; font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mid-grey); }
+    .pile i { width: 19px; height: 25px; border-radius: 3px; border: 3px solid var(--pink); background: var(--pink); display: block; }
+    .pile.rv i { background: #fff; border: 3px dashed var(--navy); }
+    .pile b { font-size: 26px; color: var(--navy); min-width: 16px; display: inline-block; }
+    .divv { width: 3px; height: 26px; background: var(--light-grey); }
+
+    /* fx */
+    .pt { position: absolute; pointer-events: none; z-index: 60; }
+    .plus { white-space: nowrap; position: absolute; z-index: 61; font-family: var(--cond); font-size: 40px; font-weight: 900; color: var(--pink); pointer-events: none; line-height: 1; }
+    .shock { position: absolute; z-index: 59; border: 4px solid var(--pink); border-radius: 50%; pointer-events: none; }
+
+    /* results */
+    .res { display: grid; grid-template-columns: 300px 1fr; gap: 44px; height: 100%; }
+    .rleft { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; }
+    .ringw { position: relative; width: 180px; height: 180px; align-self: center; }
+    .ringw svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .rnum { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--cond); font-weight: 900; white-space: nowrap; }
+    .rnum b { font-size: 60px; color: var(--pink); line-height: 1; }
+    .rnum span { font-size: 26px; color: var(--mid-grey); margin-left: 8px; align-self: flex-end; margin-bottom: 62px; }
+    .rlab { text-align: center; font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); margin: 0 0 12px; }
+    .rleft .next, .rleft .btn2 { font-size: 20px; padding: 10px 12px; white-space: nowrap; letter-spacing: .04em; }
+    .rright { display: flex; flex-direction: column; min-height: 0; }
+    .rhead { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--mid-grey); border-bottom: 4px solid var(--navy); padding-bottom: 6px; display: flex; justify-content: space-between; --rs: 1; }
+    .rhead i { font-style: normal; display: flex; gap: 14px; align-items: center; }
+    .rhead i .chip { letter-spacing: 0; text-transform: none; font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    .rlist { --rs: 1; overflow-y: auto; flex: 1; padding-right: 8px; display: grid; grid-template-columns: 1fr; column-gap: 28px; align-content: start; }
+    .rlist.two { grid-template-columns: 1fr 1fr; }
+    .rlist.three { grid-template-columns: repeat(3, 1fr); column-gap: 22px; }
+    .rblock { padding: calc(var(--rs) * 8px) 0; border-bottom: 2px solid var(--light-grey); min-width: 0; }
+    .rbh { display: flex; align-items: center; gap: 10px; }
+    .rsc { font-family: var(--cond); font-size: calc(var(--rs) * 22px); font-weight: 900; letter-spacing: .04em; border: 3px solid var(--navy); border-radius: 6px; padding: 1px 9px 0; line-height: 1.2; }
+    .rbh b { margin-left: auto; font-family: var(--cond); font-size: calc(var(--rs) * 24px); font-weight: 900; }
+    .rtx { font-size: calc(var(--rs) * 16px); font-weight: 600; line-height: 1.28; margin-top: calc(var(--rs) * 6px); }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: calc(var(--rs) * 7px); }
+    .chip { font-size: calc(var(--rs) * 14px); font-weight: 700; padding: 2px 9px 2px 6px; border-radius: 5px; display: inline-flex; gap: 5px; align-items: center; line-height: 1.2; }
+    .chip svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .chip.y { background: var(--pink); color: #fff; border: 2px solid var(--pink); }
+    .chip.n { border: 2px dashed var(--navy); color: var(--navy); background: #fff; }
+    .chip.dot { padding: 2px 4px; }
+    .tag { display: inline-block; font-family: var(--cond); font-size: calc(var(--rs) * 16px); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px 1px; border-radius: 5px; }
+    .tag.sec { background: var(--pink); color: #fff; }
+    .tag.near { border: 2px solid var(--pink); color: var(--pink); }
+    .tag.rev { background: var(--navy); color: #fff; }
+    .rlist::-webkit-scrollbar, .sclist::-webkit-scrollbar { width: 8px; }
+    .rlist::-webkit-scrollbar-thumb, .sclist::-webkit-scrollbar-thumb { background: var(--navy); border-radius: 4px; }
+    .rlist::-webkit-scrollbar-track, .sclist::-webkit-scrollbar-track { background: var(--blank); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+    <div class="top">
+        <h1 class="sheet-title">Forces and pressure <span>flashcards</span></h1>
+        <div class="topr"><div class="counter" id="counter"></div>
+            <div class="bcount" title="Buckles earned">
+                <img src="buckle.svg" alt="" class="counter-icon" onerror="this.style.visibility='hidden'">
+                <div class="num" id="buckleCount">0</div>
+                <div class="lbl">Buckles</div>
+            </div>
+            <button class="snd" id="snd" aria-label="Turn sound on"></button></div>
+    </div>
+    <div class="content" id="content"></div>
+    <div class="caption"><div class="txt" id="cap"></div><div class="btns" id="btns"></div></div>
+    <div class="progress" id="progress"></div>
+</div>
+
+<div class="award" id="award" role="status" aria-live="polite">
+    <img src="penguin-with-buckle.svg" alt="" class="award-img" onerror="this.style.display='none'">
+    <div class="award-text" id="awardText">+1 Buckle!</div>
+</div>
+
+<script>
+/* =====================================================================================
+   FORCES AND PRESSURE FLASHCARDS: MAINTENANCE GUIDE
+   Built from the Earth and Space flashcards template. Read this before adding, editing
+   or removing cards.
+
+   1. BUCKLES (shared reward system)
+      - Buckles are stored in localStorage under 'buckles-shared', the same record used by
+        the other checking for understanding pages. Each entry is 'PAGE_ID:card-id': 1.
+      - One buckle per card, awarded the first time the card is answered correctly and
+        never again. A wrong answer awards nothing, so the card can still be earned later.
+      - Every total on screen is counted from CARDS when the page loads.
+      - PAGE_ID must never change. When copying this file to make a NEW resource, give that
+        resource its own PAGE_ID.
+
+   2. CARD IDS (permanent)
+      - The first argument of C() is the card's buckle ID. Once published it is permanent.
+      - Use lowercase letters, numbers and hyphens. Start with the SC.
+      - Adding a card: write a new C('new-id', ...) and add 'new-id' to RELEASED_IDS.
+      - Deleting a card: remove the C(...) entry and add its ID to RETIRED_IDS. Leave it in
+        RELEASED_IDS. Never reuse a retired ID.
+      - If an ID has to change, add 'old-id': 'new-id' to ID_ALIASES.
+
+   3. DATA CHECK
+      - validateCards() runs on every load. Problems are listed in the browser console, and
+        a small strip appears at the top left of the page.
+
+   4. CARD TYPES (opts[0] is correct unless ans is given)
+      Multiple choice:  C(id, sc, label, question, [4 options], explanation, { vis?, f?, calc?, ordered?, ans? })
+      Pick the picture: as above with { pic: true } and 4 SVG strings as options
+      Predict:          as multiple choice with { scene: 'pitch', vis: pitchSVG() }
+      Put in order:     { kind: 'order', seq: [text in order], ordTop, instr, ansHTML }
+      Sort:             { kind: 'sort', bins: [[title, hint], [title, hint]], items: [[text, 0 or 1], ...], instr, ansHTML }
+      Fill the gaps:    { kind: 'cloze', text: 'Use [] for each gap', answers: [...], bank: [...answers plus spares], instr, ansHTML }
+      Tap the diagram:  { kind: 'hotspot', hsSVG, correct: [indexes], instr, ansHTML, backVis }
+      Draw the forces:  { kind: 'fbd', forces: [{ n, xs, style, t: target squares (up is positive), v0?, lock? }], instr, ansHTML, backVis }
+      Set the angle:    { kind: 'tilt', start, target, instr, ansHTML, backVis }
+      f shows a formula strip on the front of the card (students are given formulas in the exam).
+
+   5. EXAM SECURITY
+      - No card reuses the numbers or scenarios from either version of the exam. Keep it that
+        way when adding cards.
+
+   6. HOUSE STYLE
+      - Swiss design, navy #1b1f45 and pink #ea008a, Barlow / Helvetica, 1280 x 720 stage.
+      - Australian English in all student-facing text. No em dashes.
+      - Animations always play at full speed. Do not add any code that shortens or disables
+        animation based on system motion settings.
+   ===================================================================================== */
+const FILE_VERSION = '1.0';
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), content = $('#content'), cap = $('#cap'), btns = $('#btns'), counter = $('#counter'), progress = $('#progress'), sndBtn = $('#snd');
+const NV = '#1b1f45', PK = '#ea008a', LV = '#7b80b0', LT = '#f0f3f6', TN = '#e9ecf5';
+let scaleK = 1;
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+function say(html) { cap.innerHTML = `<span class="in">${html}</span>`; }
+function addBtn(t, cls, fn) { const b = el('button', cls, t); b.onclick = fn; btns.appendChild(b); return b; }
+function A(e, kf, o = {}) { const a = e.animate(kf, { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both', ...o }); return a.finished.catch(() => {}); }
+const easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const local = r => { const s = stage.getBoundingClientRect(); return { x: (r.left - s.left) / scaleK, y: (r.top - s.top) / scaleK, w: r.width / scaleK, h: r.height / scaleK }; };
+const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+/* ---------- sound ---------- */
+let sound = false, actx = null;
+const SPK = on => `<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/>${on ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>'}</svg>`;
+function setSound(on) { sound = on; sndBtn.innerHTML = SPK(on); sndBtn.classList.toggle('on', on); sndBtn.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on'); }
+sndBtn.onclick = () => { setSound(!sound); if (sound) tone([[880, .1]]); };
+function tone(seq) {
+    if (!sound) return;
+    try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        let t = actx.currentTime + .01;
+        seq.forEach(([f, d, type = 'sine', v = .14]) => {
+            const o = actx.createOscillator(), g = actx.createGain();
+            o.type = type; o.frequency.value = f;
+            g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+            o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .03); t += d * .62;
+        });
+    } catch (e) {}
+}
+setSound(false);
+
+/* =========================================================
+   DRAWING HELPERS
+   ========================================================= */
+const f1 = v => (+v).toFixed(1);
+const tx = (x, y, s, o = {}) => `<text class="${o.c || 'lb'}" x="${f1(x)}" y="${f1(y)}" text-anchor="${o.a || 'middle'}"${o.fill ? ` style="fill:${o.fill}"` : ''}>${s}</text>`;
+const th = (x, y, s, o = {}) => tx(x, y, s, { ...o, c: (o.c || 'lb') + ' halo' });
+const V = (w, h, inner, cls = '') => `<svg class="vis ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;
+const DEG = Math.PI / 180;
+const num = v => v >= 10000 ? String(v).replace(/(\d{3})$/, '\u00a0$1') : String(v);
+function arr(x1, y1, x2, y2, c = NV, sw = 7, hl = 20, hw = 12, x = '') {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return ''; hl = Math.min(hl, L * .8);
+    const a = Math.atan2(y2 - y1, x2 - x1), ux = Math.cos(a), uy = Math.sin(a), bx = x2 - ux * hl, by = y2 - uy * hl, px = -uy * hw, py = ux * hw;
+    return `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="${c}" stroke-width="${sw}" ${x}/><polygon points="${f1(x2)},${f1(y2)} ${f1(bx + px)},${f1(by + py)} ${f1(bx - px)},${f1(by - py)}" fill="${c}"/>`;
+}
+/* block arrow used in free body diagrams. len is in pixels, up is positive */
+function blk(x, y, len, style = 'up', w = 13, cls = '') {
+    if (!len) return '';
+    const d = len > 0 ? -1 : 1, L = Math.abs(len), hl = Math.min(20, L * .6), hw = w * 1.15, b = y + d * (L - hl), t = y + d * L;
+    const col = { up: PK, wt: LV, tie: '#fff', nv: NV }[style], st = style === 'tie' ? NV : col;
+    return `<polygon class="${cls}" points="${[[x - w / 2, y], [x - w / 2, b], [x - hw, b], [x, t], [x + hw, b], [x + w / 2, b], [x + w / 2, y]].map(p => p.map(f1).join(',')).join(' ')}" fill="${col}" stroke="${st}" stroke-width="2.5" stroke-linejoin="round"/>`;
+}
+function gridG(w, h, s, x0, y0) {
+    let g = '';
+    for (let x = x0 % s; x <= w; x += s) g += `<line x1="${f1(x)}" x2="${f1(x)}" y1="0" y2="${h}"/>`;
+    for (let y = y0 % s; y <= h; y += s) g += `<line x1="0" x2="${w}" y1="${f1(y)}" y2="${f1(y)}"/>`;
+    return `<g stroke="#dfe2ec" stroke-width="1.3">${g}</g>`;
+}
+/* labelled free body diagram. up / dn: [name, newtons, x, style, text?] */
+function fbd(o) {
+    const W = 540, s = o.s || 22, rh = 24, ry = o.ry, H = o.h; let g = o.grid === false ? '' : gridG(W, H, s, 270, ry);
+    const L = (x, y, n, v, c, a) => th(x, y, n, { c: 'lbs', a, fill: c }) + th(x, y + 20, v, { c: 'lbs', a, fill: c });
+    o.up.forEach(([n, v, x, st, t]) => { g += blk(x, ry, v / 1000 * s, st || 'up') + L(x + 20, ry - v / 1000 * s / 2 - 6, n, t || num(v) + ' N', PK, 'start'); });
+    o.dn.forEach(([n, v, x, st, t]) => { const left = x < 200; g += blk(x, ry + rh, -v / 1000 * s, st) + L(x + (left ? -20 : 20), ry + rh + 20, n, t || num(v) + ' N', st === 'wt' ? '#5d6298' : NV, left ? 'end' : 'start'); });
+    g += `<rect x="112" y="${ry}" width="316" height="${rh}" fill="${NV}"/>` + tx(172, ry + 18, 'Roof', { fill: '#fff' });
+    return V(W, H, g);
+}
+/* small unlabelled free body diagram, 1 grid square per unit */
+function mini(u, w, t1, t2) {
+    const s = 14, ry = 98; let g = gridG(220, 164, s, 110, ry);
+    g += blk(110, ry, u * s, 'up', 9) + blk(110, ry + s, -w * s, 'wt', 9) + blk(54, ry + s, -t1 * s, 'tie', 9) + blk(166, ry + s, -t2 * s, 'tie', 9);
+    return V(220, 164, g + `<rect x="33" y="${ry}" width="154" height="${s}" fill="${NV}"/>`);
+}
+/* house with a pitched roof */
+function house(cx, gy, hw, wall, pitch, o = {}) {
+    const rise = Math.tan(pitch * DEG) * (hw + 14), ey = gy - wall;
+    let s = `<rect x="${cx - hw}" y="${ey}" width="${2 * hw}" height="${wall}" fill="${TN}" stroke="${NV}" stroke-width="3"/>`;
+    if (o.window) s += o.window === 'broken'
+        ? `<rect x="${cx - hw - 3}" y="${ey + 22}" width="6" height="${wall - 50}" fill="#fff"/><path d="M${cx - hw - 6} ${ey + 22}l8 9 -7 8M${cx - hw - 6} ${gy - 28}l9 -8 -8 -7" fill="none" stroke="${PK}" stroke-width="3" stroke-linecap="round"/>`
+        : `<rect x="${cx - hw - 4}" y="${ey + 22}" width="8" height="${wall - 50}" fill="#fff" stroke="${NV}" stroke-width="2.5"/>`;
+    const dy = o.lift || 0;
+    s += `<path d="M${cx - hw - 14} ${ey - dy}L${cx} ${f1(ey - rise - dy)}L${cx + hw + 14} ${ey - dy}" fill="${o.open ? 'none' : TN}" stroke="${NV}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>`;
+    return s + (o.ground === false ? '' : `<line x1="0" x2="540" y1="${gy}" y2="${gy}" stroke="${NV}" stroke-width="3"/>`);
+}
+const windLines = (ys, x1 = 10, x2 = 120, c = LV) => ys.map((y, i) => `<path class="wind" d="M${x1} ${y}H${x2 - (i % 2) * 18}" stroke="${c}" stroke-width="4" stroke-linecap="round" fill="none"/>`).join('');
+function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+function dots(x0, x1, y0, y1, n, seed, ok = () => true) {
+    const R = rng(seed); let s = '', k = 0, guard = 0; const P = [];
+    while (k < n && guard++ < 4000) { const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0); if (!ok(x, y) || P.some(p => Math.hypot(p[0] - x, p[1] - y) < 12)) continue; P.push([x, y]); s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="3.6" fill="${NV}"/>`; k++; }
+    return s;
+}
+
+/* ---------- failure mechanism ---------- */
+function suctionVis() {
+    const cx = 300, gy = 262, hw = 130, wall = 100, p = 18, ey = gy - wall, roofY = x => ey - Math.max(0, (hw + 14 - Math.abs(x - cx))) * Math.tan(p * DEG);
+    let s = '';
+    [26, 50].forEach((d, i) => s += `<path class="wind" d="M8 ${150 - i * 34}C 90 ${150 - i * 34} 120 ${132 - i * 30} 190 ${100 - i * 22}S ${cx + 60} ${62 - i * 22} 532 ${66 - i * 22}" fill="none" stroke="${LV}" stroke-width="4" stroke-linecap="round"/>`);
+    s += house(cx, gy, hw, wall, p, { window: 'shut' });
+    s += dots(cx - hw + 14, cx + hw - 14, ey - 26, gy - 12, 46, 5, (x, y) => y > roofY(x) + 16);
+    s += dots(190, 420, 74, 150, 9, 9, (x, y) => y < roofY(x) - 14 && y > 78);
+    s += th(12, 200, 'Wind', { a: 'start', fill: '#5d6298' }) + tx(300, 285, 'Dots show air particles', { c: 'lbg' });
+    return V(540, 292, s);
+}
+function upliftVis() {
+    const cx = 270, gy = 262;
+    let s = house(cx, gy, 130, 100, 16, { window: 'broken' });
+    [200, 270, 340].forEach(x => s += blk(x, 116 + Math.abs(x - 270) * .28, 62, 'up', 12));
+    [205, 270, 335].forEach(x => s += blk(x, 238, 48, 'nv', 12));
+    s += arr(20, 208, 118, 208, NV, 6, 18, 11);
+    s += th(372, 70, 'Suction', { a: 'start', fill: PK }) + th(372, 92, '6000 N', { c: 'lbs', a: 'start', fill: PK }) + tx(416, 200, 'Internal', { a: 'start' }) + tx(416, 220, 'pressure', { a: 'start' }) + tx(416, 242, '3000 N', { c: 'lbs', a: 'start' });
+    return V(540, 272, s);
+}
+/* ---------- vertical equilibrium ---------- */
+function eqHS(reveal) {
+    const P = [['\u2211', 34, 0], ['F', 98, 0], ['up', 152, 1], ['=', 226, 0], ['\u2211', 300, 0], ['F', 364, 0], ['down', 430, 1]];
+    let s = '';
+    P.forEach(([t, x, sub], k) => {
+        const w = sub ? (t === 'down' ? 78 : 52) : 58, h = sub ? 46 : 84, y = sub ? 222 : 170, on = reveal && (k === 0 || k === 4);
+        s += `<g ${reveal ? '' : `class="hs" data-k="${k}" tabindex="0" role="button" aria-label="Symbol ${k + 1}"`}><rect class="hdot hbox" x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${on ? PK : '#fff'}" stroke="${on ? PK : NV}" stroke-width="3"/><text class="htx ${sub ? 'eq eqs' : 'eq'}" x="${x + w / 2}" y="${y + h / 2 + (sub ? 11 : 22)}" text-anchor="middle"${on ? ' style="fill:#fff"' : ''}>${t}</text></g>`;
+    });
+    return `<svg class="vis hsv" viewBox="0 ${reveal ? 150 : 0} 540 ${reveal ? 140 : 460}" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
+}
+/* ---------- pressure ---------- */
+function crate() {
+    const P = (i, j, k) => [150 + i * 52 - j * 42 + 60, 176 + i * 22 + j * 24 - k], pg = (a, f) => `<polygon points="${a.map(p => p.map(f1).join(',')).join(' ')}" fill="${f}" stroke="${NV}" stroke-width="3" stroke-linejoin="round"/>`;
+    const h = 74, a = 3, b = 2;
+    let s = pg([P(0, 0, h), P(a, 0, h), P(a, b, h), P(0, b, h)], '#fff') + pg([P(0, b, 0), P(a, b, 0), P(a, b, h), P(0, b, h)], TN) + pg([P(a, 0, 0), P(a, b, 0), P(a, b, h), P(a, 0, h)], '#c9cde2');
+    const m = P(1.5, 1, h);
+    s += blk(m[0], m[1] - 72, -70, 'up', 20) + tx(m[0] + 34, m[1] - 46, '3600 N', { c: 'num', a: 'start', fill: PK });
+    const d1 = P(1.5, b, 0), d2 = P(a, 1, 0);
+    s += tx(d1[0] - 14, d1[1] + 30, '3 m', { c: 'num' }) + tx(d2[0] + 14, d2[1] + 20, '2 m', { c: 'num', a: 'start' });
+    return V(540, 300, s);
+}
+function blockPic(w, h) {
+    const x = 110 - w / 2, gy = 142;
+    return V(220, 164, `<rect x="${x}" y="${gy - h}" width="${w}" height="${h}" fill="${TN}" stroke="${NV}" stroke-width="3"/>` + (w > 70 ? tx(110, gy - h / 2 + 6, '600 N', { c: 'lbs' }) : tx(110 + w / 2 + 8, gy - h / 2 + 6, '600 N', { c: 'lbs', a: 'start' })) + `<line x1="10" x2="210" y1="${gy + 2}" y2="${gy + 2}" stroke="${NV}" stroke-width="3"/><rect x="${x}" y="${gy + 2}" width="${w}" height="7" fill="${PK}"/>`);
+}
+/* ---------- wind ---------- */
+function signVis(speed) {
+    let s = windLines([70, 100, 130, 160, 190], 16, 300) + `<line x1="396" x2="396" y1="196" y2="256" stroke="${NV}" stroke-width="9"/><polygon points="352,74 440,52 440,186 352,200" fill="${NV}"/>` + tx(396, 132, '1 m²', { c: 'num', fill: '#fff' });
+    s += arr(300, 130, 346, 130, PK, 16, 24, 20) + tx(20, 40, speed, { c: 'num', a: 'start', fill: '#5d6298' }) + `<line x1="0" x2="540" y1="256" y2="256" stroke="${NV}" stroke-width="3"/>`;
+    return V(540, 262, s);
+}
+function curveVis() {
+    const x0 = 78, x1 = 506, y0 = 214, y1 = 22, X = v => x0 + v / 60 * (x1 - x0), Y = q => y0 - q / 2200 * (y0 - y1); let s = '', d = '';
+    [0, 500, 1000, 1500, 2000].forEach(q => s += `<line x1="${x0}" x2="${x1}" y1="${f1(Y(q))}" y2="${f1(Y(q))}" stroke="#dfe2ec" stroke-width="1.5"/>` + tx(x0 - 10, Y(q) + 5, q, { c: 'ax', a: 'end' }));
+    [0, 10, 20, 30, 40, 50, 60].forEach(v => s += tx(X(v), y0 + 22, v, { c: 'ax' }));
+    for (let v = 0; v <= 60; v++) d += (v ? 'L' : 'M') + f1(X(v)) + ' ' + f1(Y(.6 * v * v));
+    s += `<path d="${d}" fill="none" stroke="${PK}" stroke-width="6" stroke-linecap="round"/><path d="M${x0} ${y1}V${y0}H${x1}" fill="none" stroke="${NV}" stroke-width="3"/>`;
+    s += tx((x0 + x1) / 2, 256, 'Wind speed (m/s)', { c: 'lbs' }) + `<text class="lbs" transform="translate(20 118) rotate(-90)" text-anchor="middle">Wind pressure (Pa)</text>`;
+    return V(540, 264, s);
+}
+function working(lines) {
+    let s = `<rect x="2" y="2" width="536" height="${lines.length * 44 + 26}" rx="10" fill="#fff" stroke="${NV}" stroke-width="3"/>`;
+    lines.forEach((l, i) => s += tx(28, 46 + i * 44, l, { c: 'num', a: 'start' }));
+    return V(540, lines.length * 44 + 30, s);
+}
+function roofVis(pitch, area, q) {
+    const cx = 190, gy = 238, hw = 108, wall = 74, ey = gy - wall, my = ey - Math.tan(pitch * DEG) * (hw + 14) / 2, a = (90 + pitch) * DEG;
+    let s = windLines([120, 146, 172], 6, 58) + house(cx, gy, hw, wall, pitch, { ground: false }) + `<line x1="0" x2="330" y1="${gy}" y2="${gy}" stroke="${NV}" stroke-width="3"/>`;
+    s += arr(cx - 58, my - 8, cx - 58 + Math.cos(a) * 76, my - 8 - Math.sin(a) * 76, PK, 13, 26, 20) + th(cx - 32, my - 58, 'F = ?', { c: 'num', a: 'start', fill: PK });
+    s += tx(cx, gy - 40, pitch + '° pitch', { c: 'lbs' }) + tx(cx, gy - 16, area, { c: 'lbs' }) + tx(10, 34, q, { c: 'num', a: 'start', fill: '#5d6298' });
+    return V(540, 250, s + cTable(372, 60, pitch));
+}
+function cTable(x, y, hi) {
+    let s = `<rect x="${x}" y="${y}" width="156" height="36" fill="${NV}"/>` + tx(x + 48, y + 25, 'Pitch', { c: 'lbs', fill: '#fff' }) + tx(x + 118, y + 25, 'C', { c: 'lbs', fill: '#fff' });
+    [[10, .9], [15, .7], [30, .6]].forEach(([p, c], i) => { const yy = y + 36 + i * 36; s += `<line x1="${x}" x2="${x + 156}" y1="${yy + 36}" y2="${yy + 36}" stroke="#c9ccd6" stroke-width="2"/>` + tx(x + 48, yy + 25, p + '°', { c: 'lbs' }) + tx(x + 118, yy + 25, c, { c: 'lbs' }); });
+    return s;
+}
+/* tap the arrow drawn the wrong way */
+function wrongHS(reveal) {
+    const cx = 260, ry = 236, rh = 32;
+    const F = [['Suction', 190, ry, 150], ['Weight', 300, ry, 84], ['Tie-down', 110, ry + rh, -90], ['Tie-down', 410, ry + rh, -90]];
+    let s = gridG(520, 460, 28, cx, ry);
+    F.forEach(([n, x, y, L], k) => {
+        const on = reveal && k === 1;
+        s += reveal ? blk(x, on ? ry + rh : y, on ? -84 : L, on ? 'up' : 'nv', 20) : `<g class="hs" data-k="${k}" tabindex="0" role="button" aria-label="${n} arrow"><rect x="${x - 38}" y="${L > 0 ? y - L - 10 : y}" width="76" height="${Math.abs(L) + 10}" fill="transparent"/>${blk(x, y, L, 'nv', 20, 'hdot harr')}</g>`;
+        s += L > 0 && !on ? th(x, y - L - 16, n, {}) : th(x, (on ? ry + rh + 84 : y - L) + 28, n, on ? { fill: PK } : {});
+    });
+    s += `<rect x="80" y="${ry}" width="360" height="${rh}" fill="${NV}"/>` + tx(cx, ry + 23, 'Roof', { fill: '#fff' });
+    return `<svg class="vis hsv" viewBox="0 ${reveal ? 50 : 0} 520 ${reveal ? 350 : 460}" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
+}
+/* ---------- force components ---------- */
+/* surface pivoted at P0, wind of length L hitting its midpoint */
+function compG(o) {
+    const { x, y, len, L, a } = o, c = Math.cos(a * DEG), n = Math.sin(a * DEG), H = [x + len * .55 * c, y - len * .55 * n], T = [H[0] - L, H[1]], P = [T[0] + L * c * c, T[1] - L * c * n], E = [x + len * c, y - len * n];
+    let s = `<polygon points="${f1(x)},${y} ${f1(E[0])},${f1(E[1])} ${f1(E[0])},${y}" fill="${TN}"/><line x1="0" x2="540" y1="${y}" y2="${y}" stroke="${NV}" stroke-width="3"/>`;
+    if (a > 3) { const r = a < 25 ? 104 : 62; s += `<path d="M${x + r} ${y}A${r} ${r} 0 0 0 ${f1(x + r * c)} ${f1(y - r * n)}" fill="none" stroke="${NV}" stroke-width="2.5"/>` + tx(x + r + 10, y - 9, o.angle || Math.round(a) + '°', { c: 'num', a: 'start' }); }
+    s += `<line x1="${x}" y1="${y}" x2="${f1(E[0])}" y2="${f1(E[1])}" stroke="${NV}" stroke-width="10" stroke-linecap="round"/>`;
+    const cl = (A, B, col, k) => o.hs ? `<g class="hs" data-k="${k}" tabindex="0" role="button" aria-label="Arrow ${k + 1}"><line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="transparent" stroke-width="34"/><g class="hga">${arr(A[0], A[1], B[0], B[1], NV, 9, 24, 15)}</g></g>` : arr(A[0], A[1], B[0], B[1], col, 8, 22, 13);
+    const Hw = [H[0] - (n > .05 ? Math.min(9, 6 / n) : 0), H[1] - (a < 3 ? 9 : 0)];
+    s += cl([T[0], Hw[1]], Hw, NV, 0) + `<circle cx="${f1(T[0])}" cy="${f1(Hw[1])}" r="6" fill="${NV}"/>`;
+    if (o.comp) {
+        const dy = a < 3 ? -26 : 0;
+        s += cl([T[0], T[1] + dy], [P[0], P[1] + dy], LV, 1) + cl(P, H, PK, 2);
+    }
+    if (o.hs) { s += th(T[0] + 60, T[1] + 34, '1', { c: 'bigl' }) + th((T[0] + P[0]) / 2 - 22, (T[1] + P[1]) / 2 - 14, '2', { c: 'bigl' }) + th((P[0] + H[0]) / 2 + 26, (P[1] + H[1]) / 2 - 2, '3', { c: 'bigl' }); }
+    else {
+        s += th(T[0] + 2, H[1] + 30, o.wind || 'Wind', { a: 'start', c: 'lbs' });
+        if (o.comp && c > .22) s += th((T[0] + P[0]) / 2 - 8, (T[1] + P[1]) / 2 - 16 - (a < 3 ? 26 : 0), 'Along', { a: 'end', c: 'lbs', fill: '#5d6298' });
+        if (o.comp && n > .22) s += a > 80 ? th(T[0] + 60, H[1] - 24, 'Into', { a: 'start', c: 'lbs', fill: PK }) : th((P[0] + H[0]) / 2 + 14, (P[1] + H[1]) / 2 - 4, 'Into', { a: 'start', c: 'lbs', fill: PK });
+    }
+    return s;
+}
+const compVis = o => {
+    const p = { x: 236, y: 246, len: 236, L: 200, ...o }, top = Math.max(0, Math.round(p.y - p.len * Math.sin(p.a * DEG) - (p.comp ? 62 : 34)));
+    return V(540, 262, compG(p)).replace('viewBox="0 0 540 262"', `viewBox="0 ${top} 540 ${262 - top}"`);
+};
+const compHS = () => `<svg class="vis hsv" viewBox="0 0 520 460" preserveAspectRatio="xMidYMid meet">${compG({ x: 200, y: 400, len: 330, L: 270, a: 38, comp: true, hs: true, angle: '\u03b8' })}</svg>`;
+const SCN = { x: 250, y: 266, len: 232, L: 200 };
+const pitchSVG = () => V(540, 282, `<g class="sg">${compG({ ...SCN, a: 20 })}</g>`);
+const SCENE = {
+    pitch(svg) {
+        const g = svg.querySelector('.sg'); let tok = 0;
+        const set = (a, comp) => { g.innerHTML = compG({ ...SCN, a, comp }); };
+        const anim = (a0, a1, dur, comp) => { const my = ++tok; return new Promise(res => { const st = performance.now(); const f = n => { if (my !== tok || !document.body.contains(svg)) return; const k = Math.min(1, (n - st) / dur); set(a0 + (a1 - a0) * easeInOut(k), comp); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); };
+        return {
+            intro: () => { set(20, false); return anim(20, 50, 2400, false); },
+            outcome: () => { set(20, true); return anim(20, 50, 3000, true); }
+        };
+    }
+};
+const REPLAY = `<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>`;
+
+/* deck icons */
+const ic = s => `<svg viewBox="0 0 160 112">${s}</svg>`;
+const ICON = {
+    failure: ic(`<rect x="42" y="66" width="76" height="40" fill="${TN}" stroke="${NV}" stroke-width="3"/><path d="M36 48L82 18L126 34" fill="none" stroke="${NV}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-6 80 40)"/>${blk(64, 62, 22, 'up', 7)}${blk(96, 62, 26, 'up', 7)}<line x1="14" x2="146" y1="106" y2="106" stroke="${NV}" stroke-width="3"/>`),
+    equilibrium: ic(`${blk(80, 58, 52, 'up', 10)}${blk(80, 70, -24, 'wt', 10)}${blk(40, 70, -30, 'tie', 10)}${blk(120, 70, -30, 'tie', 10)}<rect x="20" y="57" width="120" height="14" fill="${NV}"/>`),
+    pressure: ic(`<rect x="12" y="66" width="60" height="26" fill="${TN}" stroke="${NV}" stroke-width="3"/><rect x="106" y="34" width="18" height="58" fill="${TN}" stroke="${NV}" stroke-width="3"/><line x1="4" x2="156" y1="94" y2="94" stroke="${NV}" stroke-width="3"/>${blk(42, 26, -36, 'nv', 9)}${blk(115, 0, -30, 'nv', 9)}<rect x="12" y="95" width="60" height="5" fill="${PK}" opacity=".4"/><rect x="106" y="95" width="18" height="15" fill="${PK}"/>`),
+    wind: ic(`${[24, 42, 60].map(y => `<path class="wind" d="M4 ${y + 14}C 40 ${y + 14} 50 ${y - 6} 84 ${y - 12}S 130 ${y - 10} 156 ${y - 8}" fill="none" stroke="${LV}" stroke-width="3.5" stroke-linecap="round"/>`).join('')}<rect x="54" y="80" width="68" height="26" fill="${TN}" stroke="${NV}" stroke-width="3"/><path d="M46 80L88 62L130 80" fill="${TN}" stroke="${NV}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>${arr(74, 62, 64, 34, PK, 7, 14, 10)}<line x1="14" x2="150" y1="106" y2="106" stroke="${NV}" stroke-width="3"/>`),
+    components: ic(`<polygon points="62,106 150,42 150,106" fill="${TN}"/><line x1="62" y1="106" x2="150" y2="42" stroke="${NV}" stroke-width="7" stroke-linecap="round"/>${arr(14, 68, 106, 68, NV, 5, 14, 9)}${arr(14, 68, 74, 24, LV, 5, 14, 9)}${arr(74, 24, 108, 66, PK, 5, 14, 9)}<line x1="10" x2="154" y1="106" y2="106" stroke="${NV}" stroke-width="3"/>`)
+};
+const PATTERN = (() => { let s = ''; for (let r = 60; r < 900; r += 46) s += `<circle cx="600" cy="490" r="${r}" fill="none" stroke="${PK}" stroke-width="2" opacity="${(.55 - r / 2000).toFixed(2)}"/>`; return `<svg viewBox="0 0 584 470" preserveAspectRatio="xMidYMid slice">${s}<circle cx="600" cy="490" r="34" fill="${PK}"/></svg>`; })();
+
+/* =========================================================
+   CURRICULUM
+   ========================================================= */
+const UP = '\u2211F<sub>up</sub>', DN = '\u2211F<sub>down</sub>';
+const LGS = [
+    { id: 'failure', short: 'Failure Mechanism', tag: 'Failure', text: 'We are learning how and why roofs fail in a cyclone.', sc: ['SC1', 'SC2'] },
+    { id: 'equilibrium', short: 'Vertical Equilibrium', tag: 'Equilibrium', text: 'We are learning how to compare the vertical forces acting on a roof using free body diagrams.', sc: ['SC3', 'SC4'] },
+    { id: 'pressure', short: 'Pressure', tag: 'Pressure', text: 'We are learning what pressure is, and how force and area affect it.', sc: ['SC5', 'SC6'] },
+    { id: 'wind', short: 'Wind Pressure &amp; Suction Forces', tag: 'Wind', text: 'We are learning how to calculate the forces that wind creates on walls and roofs.', sc: ['SC7', 'SC8', 'SC9', 'SC10'] },
+    { id: 'components', short: 'Force Components', tag: 'Components', text: 'We are learning how to break a wind force into two components acting on a roof.', sc: ['SC11', 'SC12'] }
+];
+/* same wording and order as the exam revision checklist */
+const SCT = {
+    SC1: 'I can define failure mechanism in my own words.',
+    SC2: 'I can explain how suction and internal pressure combine to lift a roof off.',
+    SC3: `I can identify what each part of ${UP} = ${DN} means.`,
+    SC4: 'I can use a free body diagram to decide whether a roof is in vertical equilibrium.',
+    SC5: 'I can calculate pressure in pascals using force and area.',
+    SC6: 'I can explain why a smaller area creates a bigger pressure when the force stays the same.',
+    SC7: 'I can calculate wind pressure from wind speed, including converting km/h to m/s.',
+    SC8: 'I can calculate the suction force on a roof using its area and pressure coefficient.',
+    SC9: 'I can calculate a roof’s weight in newtons from its mass in kilograms.',
+    SC10: 'I can draw a free body diagram and use it to decide whether a roof stays on.',
+    SC11: 'I can correctly calculate the force into and along a roof using <i>sin</i> and <i>cos</i>.',
+    SC12: 'I can explain, in my own words, how changing a roof’s pitch changes each component.'
+};
+const LGOF = {}; LGS.forEach(l => l.sc.forEach(s => LGOF[s] = l.id));
+const LGM = Object.fromEntries(LGS.map(l => [l.id, l]));
+
+const F = { P: 'Pressure = Force ÷ Area', q: 'q ≈ 0.6 × V²', ms: 'm/s = km/h ÷ 3.6', S: 'F = q × A × C', W: 'W = m × g', g: 'g = 9.8 N/kg', I: 'F<sub>into</sub> = F sin θ', A: 'F<sub>along</sub> = F cos θ', E: `${UP} = ${DN}`, sq: 'Scale: 1 square = 1000 N' };
+const DRAG = 'Drag or tap each tile into place, then press <b>Check</b>.', GAPS = 'Drag or tap a word into each gap, then press <b>Check</b>.', BIN = 'Drag each tile into a group, or tap a tile then a group. Press <b>Check</b>.';
+const ol = a => `<ol class="alist">${a.map(t => `<li>${t}</li>`).join('')}</ol>`;
+const two = (a, x, b, y) => `<p class="actext"><b>${a}:</b> ${x}<br><b>${b}:</b> ${y}</p>`;
+const T = [140, 400];
+
+const C = (id, sc, label, q, opts, exp, x = {}) => ({ id, sc, lg: LGOF[sc], label, q, opts, exp, ans: 0, ...x });
+const CARDS = [
+    /* FAILURE MECHANISM */
+    C('sc1-what-the-engineer-explains', 'SC1', 'What the engineer explains', 'A balcony collapses. An engineer is asked for its failure mechanism. What does she need to explain?', ['How and why part of it failed', 'How much the repairs will cost', 'Who was standing on it at the time', 'Which material to rebuild it with'], 'A failure mechanism is how and why a part of a structure fails. Costs and repairs come later.'),
+    C('sc1-broken-bike-chain', 'SC1', 'Broken bike chain', 'A bike chain breaks. Which statement describes the failure mechanism?', ['Rust thinned one link until it snapped under load', 'The chain broke halfway up a very steep hill', 'The chain was a cheap one from the local shop', 'The bike could not be ridden home afterwards'], 'This statement gives the how (one link snapped) and the why (rust made it too thin to carry the load).'),
+    C('sc1-improve-the-definition', 'SC1', 'Improve the definition', 'A student writes: “A failure mechanism is the part that broke.” What is missing?', ['How and why the part failed', 'The name of the broken part', 'When the part broke', 'What happened after it broke'], 'Naming the broken part only says what failed. A failure mechanism also explains the process that made it fail.'),
+    C('sc1-mechanism-or-result', 'SC1', 'Mechanism or result', 'After a cyclone, an inspector writes six notes. Sort them.', [], 'Mechanism notes explain how and why a part failed. Result notes only describe the damage afterwards.', { kind: 'sort',
+        bins: [['Mechanism', 'How or why it failed'], ['Result', 'What it looked like after']], items: [['Bolts rusted through', 0], ['Nails were pulled out', 0], ['Beam cracked as it bent', 0], ['Roof is on the lawn', 1], ['Rain is in every room', 1], ['The street is closed', 1]],
+        instr: BIN, ansHTML: two('Mechanism', 'bolts rusted through, nails were pulled out, beam cracked as it bent', 'Result', 'roof is on the lawn, rain is in every room, the street is closed') }),
+
+    C('sc2-why-suction-lifts', 'SC2', 'Why suction lifts', 'Fast wind flows over this house. Why is the roof pulled upwards?', ['The air pressure above is lower than the pressure inside', 'The air pressure above is higher than the pressure inside', 'The moving air makes the roof lighter', 'The wind pushes straight down on the roof'], 'Air pushes from high pressure towards low pressure. The roof is in the way, so it is lifted. This effect is called suction.', { vis: suctionVis() }),
+    C('sc2-air-rushing-in', 'SC2', 'Air rushing in', 'Air rushes into a house and cannot easily get out. What does this do to the roof?', ['Internal pressure builds up and pushes the roof up', 'Internal pressure builds up and holds the roof down', 'Internal pressure drops and pulls the roof down', 'Nothing, because only outside air affects a roof'], 'More air is squeezed into the same space, so it pushes harder on every surface, including the underside of the roof.'),
+    C('sc2-adding-the-two-forces', 'SC2', 'Adding the two forces', 'What is the total uplift on this roof?', ['9000 N', '3000 N', '6000 N', '4500 N'], 'Suction pulls up and internal pressure pushes up. They act in the same direction, so they add: 6000 + 3000 = 9000 N.', { vis: upliftVis() }),
+    C('sc2-why-shutters-help', 'SC2', 'Why shutters help', 'Why can strong window shutters help a house keep its roof in a cyclone?', ['They keep air out, so internal pressure cannot add to the suction', 'They stop suction from forming above the roof', 'They make the house too heavy to lift', 'They slow down the wind above the roof'], 'Shutters protect the windows. Suction still acts on the roof, but without internal pressure the total uplift is smaller.'),
+    C('sc2-order-of-failure', 'SC2', 'Order of failure', 'Put the stages of this roof failure in order.', [], 'Suction alone may not be enough. Once a window breaks, internal pressure adds to it and the total uplift beats the hold-down.', { kind: 'order',
+        seq: ['Suction pulls up on the roof', 'Debris breaks a window', 'Air rushes into the house', 'Internal pressure adds to suction', 'Tie-downs fail and the roof lifts'], ordTop: '<span>First</span><i></i><span>Last</span>', instr: DRAG,
+        ansHTML: ol(['Suction pulls up on the roof', 'Debris breaks a window', 'Air rushes into the house', 'Internal pressure adds to suction', 'Tie-downs fail and the roof lifts']) }),
+    C('sc2-complete-the-explanation', 'SC2', 'Complete the explanation', 'Complete the explanation.', [], 'A full explanation covers suction, internal pressure, how they combine, and why the roof then lifts.', { kind: 'cloze',
+        text: 'Suction is caused by [] pressure above the roof. Air entering a broken window [] the pressure inside. Both forces act [], so they [].', answers: ['low', 'raises', 'upwards', 'add together'], bank: ['low', 'high', 'raises', 'lowers', 'upwards', 'downwards', 'add together', 'cancel out'], instr: GAPS,
+        ansHTML: '<p class="actext">Suction is caused by <b>low</b> pressure above the roof. Air entering a broken window <b>raises</b> the pressure inside. Both forces act <b>upwards</b>, so they <b>add together</b>.</p>' }),
+
+    /* VERTICAL EQUILIBRIUM */
+    C('sc3-find-the-sum-symbol', 'SC3', 'Find the sum symbol', 'Which symbol tells you to add everything up?', [], 'The symbol ∑ (sigma) means “the sum of”. It appears on both sides because you add up each direction separately.', { kind: 'hotspot', hsSVG: eqHS(false), correct: [0, 4], instr: 'Tap the symbol in the formula.', ansHTML: '<div class="ans">∑ means “the sum of”</div>', backVis: eqHS(true) }),
+    C('sc3-work-out-sum-up', 'SC3', 'Work out the sum up', `What is ${UP} for this roof?`, ['7000 N', '5000 N', '3000 N', '11 000 N'], `${UP} is every upward force added together: 5000 + 2000 = 7000 N. The weight acts down, so it is not included.`, { vis: fbd({ h: 268, ry: 150, s: 24, up: [['Suction', 5000, 200], ['Internal pressure', 2000, 330]], dn: [['Weight', 4000, 270, 'wt']] }) }),
+    C('sc3-meaning-of-equals', 'SC3', 'Meaning of equals', `In ${UP} = ${DN}, what does the equals sign tell you about the roof?`, ['The upward and downward totals balance', 'There are as many arrows up as down', 'Every force on the roof is the same size', 'There are no forces acting on the roof'], 'It compares the totals, not the number of arrows. One large force up can balance several smaller forces down.'),
+    C('sc3-sum-equals-zero', 'SC3', 'Sum equals zero', 'Vertical equilibrium can also be written as ∑F<sub>y</sub> = 0. How can the forces add to zero?', ['Downward forces are negative, so they cancel the upward forces', 'Every force on the roof is zero', 'Only the upward forces are counted', 'The roof has no weight'], 'With up as positive and down as negative, for example, 5000 + (−5000) = 0. It is the same idea written another way.'),
+    C('sc3-up-or-down', 'SC3', 'Up or down', 'Which side of the formula does each force belong on?', [], 'Suction, internal pressure and support from the walls act up. Weight and tie-downs act down.', { kind: 'sort',
+        bins: [[UP, 'Acts upwards'], [DN, 'Acts downwards']], items: [['Suction', 0], ['Internal pressure', 0], ['Support from the walls', 0], ['Weight of the roof', 1], ['Pull of the tie-downs', 1], ['Weight of solar panels', 1]],
+        instr: BIN, ansHTML: two('Up', 'suction, internal pressure, support from the walls', 'Down', 'weight of the roof, pull of the tie-downs, weight of solar panels') }),
+
+    C('sc4-read-the-diagram', 'SC4', 'Read the diagram', 'Is this roof in vertical equilibrium?', ['Yes. Both totals are 6000 N', 'No. The uplift is bigger than the weight', 'No. The total down is only 4000 N', 'Yes. The two tie-downs are equal'], 'Down: 2000 + 2000 + 2000 = 6000 N. Up: 6000 N. The totals match. Remember to count both tie-downs.', { vis: fbd({ h: 272, ry: 164, s: 24, up: [['Uplift', 6000, 270]], dn: [['Tie-down', 2000, T[0], 'tie'], ['Weight', 2000, 270, 'wt'], ['Tie-down', 2000, T[1], 'tie']] }) }),
+    C('sc4-spot-the-balanced-roof', 'SC4', 'Spot the balanced roof', 'There are no labels here. Count the squares to find the roof that is in vertical equilibrium.', [mini(5, 1, 2, 2), mini(6, 2, 1, 1), mini(4, 2, 2, 2), mini(5, 3, 2, 2)], 'The balanced roof has 5 squares up, and 2 + 1 + 2 = 5 squares down.', { pic: true }),
+    C('sc4-find-the-missing-force', 'SC4', 'Find the missing force', 'This roof is in vertical equilibrium. The tie-downs pull equally. How hard does each one pull?', ['3000 N', '6000 N', '8500 N', '4250 N'], 'The totals must match, so the tie-downs share 8500 − 2500 = 6000 N. That is 3000 N each.', { f: [F.E], vis: fbd({ h: 262, ry: 166, s: 18, up: [['Uplift', 8500, 270]], dn: [['Tie-down', 3000, T[0], 'tie', '? N'], ['Weight', 2500, 270, 'wt'], ['Tie-down', 3000, T[1], 'tie', '? N']] }) }),
+    C('sc4-which-way-is-it-unbalanced', 'SC4', 'Which way is it unbalanced?', `For one roof, ${UP} = 9500 N and ${DN} = 7500 N. What does this tell you?`, ['It is not in equilibrium. There is 2000 N more up than down', 'It is not in equilibrium. There is 2000 N more down than up', 'It is in equilibrium. Both totals act on the same roof', 'It is in equilibrium. The totals are close enough'], '9500 − 7500 = 2000 N left over, acting upwards. The totals must be equal for vertical equilibrium.'),
+    C('sc4-balance-the-roof', 'SC4', 'Balance the roof', 'The uplift and weight are fixed. Set the tie-downs so that the roof is in vertical equilibrium.', [], 'There are 7 squares up and 3 squares of weight down. The tie-downs need to add another 4 squares, which is 2 each.', { kind: 'fbd', f: [F.sq],
+        forces: [{ n: 'Uplift', xs: [260], style: 'up', t: 7, v0: 7, lock: true }, { n: 'Weight', xs: [260], style: 'wt', t: -3, v0: -3, lock: true }, { n: 'Each tie-down', xs: [104, 412], style: 'tie', t: -2, v0: 0 }],
+        instr: 'Use the arrow buttons to draw the tie-downs, then press <b>Check</b>.', ansHTML: '<div class="ans">2000 N down on each tie-down</div>', backVis: fbd({ h: 262, ry: 160, s: 20, up: [['Uplift', 7000, 270]], dn: [['Tie-down', 2000, T[0], 'tie'], ['Weight', 3000, 270, 'wt'], ['Tie-down', 2000, T[1], 'tie']] }) }),
+
+    /* PRESSURE */
+    C('sc5-pressure-under-a-crate', 'SC5', 'Pressure under a crate', 'What pressure does this crate put on the floor?', ['600 Pa', '720 Pa', '1200 Pa', '21 600 Pa'], 'Area = 3 × 2 = 6 m². Pressure = 3600 ÷ 6 = 600 Pa. Find the area first, then divide.', { f: [F.P], vis: crate(), calc: true }),
+    C('sc5-area-less-than-one', 'SC5', 'Area less than one', 'A force of 700 N is spread over an area of 0.5 m². What is the pressure?', ['1400 Pa', '350 Pa', '700 Pa', '700.5 Pa'], '700 ÷ 0.5 = 1400 Pa. The area is less than 1 m², so the pressure is a bigger number than the force.', { f: [F.P], calc: true }),
+    C('sc5-what-250-pa-means', 'SC5', 'What 250 Pa means', 'The pressure on a floor is 250 Pa. What does this tell you?', ['250 N pushes on each square metre', '250 N pushes on the whole floor', 'The floor has an area of 250 m²', 'Each newton covers 250 m²'], 'One pascal is one newton on each square metre. The total force also depends on how big the floor is.'),
+    C('sc5-double-force-and-area', 'SC5', 'Double force and area', 'The force on a surface doubles, and so does the area. What happens to the pressure?', ['It stays the same', 'It doubles', 'It halves', 'It becomes four times bigger'], 'Twice the force is shared over twice the area, so each square metre still carries the same amount.', { f: [F.P] }),
+
+    C('sc6-how-snowshoes-work', 'SC6', 'How snowshoes work', 'Why do snowshoes stop a hiker from sinking into the snow?', ['The same weight is spread over a bigger area, so the pressure is lower', 'The hiker’s weight becomes smaller, so the pressure is lower', 'The bigger area makes the pressure higher, so the snow holds firm', 'The shoes push up with more force than the hiker pushes down'], 'The hiker’s weight has not changed. It is less concentrated, so there is less force on each square metre of snow.'),
+    C('sc6-highest-pressure-block', 'SC6', 'Highest pressure block', 'Each block pushes down with 600 N. Which one puts the greatest pressure on the ground?', [blockPic(26, 116), blockPic(56, 92), blockPic(96, 66), blockPic(150, 40)], 'The force is the same for every block. The narrowest base has the smallest area, so its force is the most concentrated.', { pic: true }),
+    C('sc6-halve-the-area', 'SC6', 'Halve the area', 'The force stays the same but the area is halved. What happens to the pressure?', ['It doubles', 'It halves', 'It stays the same', 'It drops to zero'], 'Each square metre now has to carry twice as much force, so the pressure doubles.', { f: [F.P] }),
+    C('sc6-fix-the-explanation', 'SC6', 'Fix the explanation', 'A student writes: “A drawing pin works because the force is bigger at the point.” What is wrong?', ['The force is the same at both ends. The pressure is bigger at the point', 'The force is smaller at the point. The pressure is the same at both ends', 'The force is bigger at the head. The pressure is bigger there too', 'Nothing is wrong. This explanation is correct'], 'The pin passes on the same force. The point has a tiny area, so the pressure there is huge. Always say what stays the same.'),
+    C('sc6-sharp-knife', 'SC6', 'Sharp knife', 'Explain why a sharp knife cuts better than a blunt one.', [], 'A strong answer names what stays the same (force), what changes (area) and the result (pressure).', { kind: 'cloze',
+        text: 'A sharp edge touches a [] area. The force stays [], but it is more [], so the pressure is [].', answers: ['smaller', 'the same', 'concentrated', 'greater'], bank: ['smaller', 'larger', 'the same', 'concentrated', 'spread out', 'greater', 'lower'], instr: GAPS,
+        ansHTML: '<p class="actext">A sharp edge touches a <b>smaller</b> area. The force stays <b>the same</b>, but it is more <b>concentrated</b>, so the pressure is <b>greater</b>.</p>' }),
+
+    /* WIND PRESSURE AND SUCTION FORCES */
+    C('sc7-pressure-from-kmh', 'SC7', 'Pressure from km/h', 'What is the wind pressure on this sign?', ['135 Pa', '1750 Pa', '9 Pa', '81 Pa'], '54 ÷ 3.6 = 15 m/s. Then 0.6 × 15² = 0.6 × 225 = 135 Pa. Convert first, square next, multiply by 0.6 last.', { f: [F.q, F.ms], vis: signVis('54 km/h'), calc: true }),
+    C('sc7-double-the-wind-speed', 'SC7', 'Double the wind speed', 'The wind speed doubles. What happens to the wind pressure?', ['It becomes 4 times bigger', 'It becomes 2 times bigger', 'It becomes 1.2 times bigger', 'It stays the same'], 'The speed is squared, and 2² = 4. This is why a small rise in wind speed can be so damaging.', { f: [F.q] }),
+    C('sc7-find-the-mistake', 'SC7', 'Find the mistake', 'A student finds the wind pressure for a 36 km/h wind. What went wrong?', ['The speed was not changed to m/s', 'The speed was not squared', '0.6 was squared by mistake', 'The answer should be in newtons'], 'V must be in m/s. 36 ÷ 3.6 = 10 m/s, so the pressure is 0.6 × 10² = 60 Pa.', { f: [F.q, F.ms], vis: working(['V = 36', 'q ≈ 0.6 × 36²', 'q ≈ 778 Pa']) }),
+    C('sc7-shape-of-the-graph', 'SC7', 'Shape of the graph', 'What does the shape of this graph show?', ['Each extra m/s adds more pressure than the last', 'Each extra m/s adds the same amount of pressure', 'Pressure stops rising at high speeds', 'Pressure falls as the wind gets faster'], 'The curve gets steeper because V is squared. The same rise in speed matters far more in a cyclone than in a breeze.', { vis: curveVis() }),
+    C('sc7-order-the-steps', 'SC7', 'Order the steps', 'Put the steps in order to find wind pressure from a speed in km/h.', [], 'Convert before you square, and square before you multiply by 0.6. Only the speed is squared.', { kind: 'order', f: [F.q, F.ms],
+        seq: ['Divide the speed by 3.6', 'Square the speed in m/s', 'Multiply by 0.6', 'Write the answer in Pa'], ordTop: '<span>First</span><i></i><span>Last</span>', instr: DRAG, ansHTML: ol(['Divide the speed by 3.6', 'Square the speed in m/s', 'Multiply by 0.6', 'Write the answer in Pa']) }),
+
+    C('sc8-suction-at-10-degrees', 'SC8', 'Suction at 10°', 'What is the suction force on this roof section?', ['5670 N', '6300 N', '4410 N', '630 N'], 'For a 10° pitch, C = 0.9. F = 700 × 9 × 0.9 = 5670 N. Forgetting C would give 6300 N.', { f: [F.S], vis: roofVis(10, 'A = 9 m²', 'q = 700 Pa'), calc: true }),
+    C('sc8-suction-at-30-degrees', 'SC8', 'Suction at 30°', 'What is the suction force on this roof section?', ['2520 N', '4200 N', '2940 N', '210 N'], 'For a 30° pitch, C = 0.6. F = 350 × 12 × 0.6 = 2520 N. Forgetting C would give 4200 N.', { f: [F.S], vis: roofVis(30, 'A = 12 m²', 'q = 350 Pa'), calc: true }),
+    C('sc8-what-c-tells-you', 'SC8', 'What C tells you', 'For a 15° pitch, C = 0.7. What does this tell you about the roof?', ['It feels 70% of the force that q × A gives', 'It feels 0.7 N on each square metre', 'It lets 70% of the wind pass through', 'It is 70% as steep as a wall'], 'q × A assumes the surface stops the wind head-on. Air flows over a roof, so C reduces the force.', { f: [F.S] }),
+    C('sc8-compare-two-pitches', 'SC8', 'Compare two pitches', 'Two roof sections have the same area in the same wind. One is at 10° and one is at 30°. Which has more suction?', ['The 10° roof, because its C is larger', 'The 30° roof, because it is steeper', 'The 30° roof, because its C is larger', 'They are equal, because q and A match'], 'C = 0.9 at 10° and C = 0.6 at 30°. With q and A the same, the larger C gives the larger suction force.', { f: [F.S], vis: V(540, 160, cTable(192, 6)) }),
+    C('sc8-double-the-area', 'SC8', 'Double the area', 'A roof section is replaced with one that has twice the area. The wind and pitch stay the same. What happens to the suction force?', ['It doubles', 'It becomes 4 times bigger', 'It stays the same', 'It halves'], 'F = q × A × C, and only A has changed. Area is not squared, so twice the area gives twice the force.', { f: [F.S] }),
+
+    C('sc9-weight-of-a-roof', 'SC9', 'Weight of a roof', 'A roof section has a mass of 500 kg. What is its weight?', ['4900 N', '500 N', '490 N', '51 N'], '500 × 9.8 = 4900 N. Weight is a force, so it is measured in newtons.', { f: [F.W, F.g], calc: true }),
+    C('sc9-why-convert-mass', 'SC9', 'Why convert mass', 'A roof has a mass of 320 kg. Why can’t you write 320 next to the weight arrow on a free body diagram?', ['Mass is not a force, so it must be changed to newtons first', 'Mass acts upwards, but weight acts downwards', 'The number is too small to draw to scale', 'Mass must be divided by the roof’s area first'], 'Every arrow on a free body diagram is a force in newtons. This arrow should be 320 × 9.8 = 3136 N.'),
+    C('sc9-solar-panels', 'SC9', 'Solar panels', 'Solar panels add 60 kg to a roof. How much extra weight does the roof have?', ['588 N', '60 N', '5880 N', '6.1 N'], '60 × 9.8 = 588 N. Quick check: multiplying by about 10 should give roughly 600.', { f: [F.W, F.g], calc: true }),
+    C('sc9-weight-and-uplift', 'SC9', 'Weight and uplift', 'A 200 kg roof has no tie-downs. The uplift is 1800 N. Is its weight enough to hold it down?', ['Yes. Its weight is 1960 N', 'No. Its weight is only 200 N', 'No. Its weight is only 20 N', 'Yes. Its weight is 19 600 N'], '200 × 9.8 = 1960 N, which is more than 1800 N. Comparing 200 with 1800 would give the wrong decision.', { f: [F.W, F.g], calc: true }),
+
+    C('sc10-draw-the-forces', 'SC10', 'Draw the forces', 'The uplift on a roof is 8000 N. Its weight is 3000 N, and each of its two tie-downs is at its maximum of 2000 N. Draw the diagram.', [], 'Uplift acts up. Weight and tie-downs act down. The maximum hold-down is 3000 + 2000 + 2000 = 7000 N, so this roof would lift off.', { kind: 'fbd', f: [F.sq],
+        forces: [{ n: 'Uplift', xs: [260], style: 'up', t: 8, v0: 0 }, { n: 'Weight', xs: [260], style: 'wt', t: -3, v0: 0 }, { n: 'Each tie-down', xs: [104, 412], style: 'tie', t: -2, v0: 0 }],
+        instr: 'Use the arrow buttons to draw each force, then press <b>Check</b>.', ansHTML: '<div class="ans">8 up, 3 down, and 2 down on each tie-down</div>', backVis: fbd({ h: 240, ry: 152, s: 17, up: [['Uplift', 8000, 270]], dn: [['Tie-down', 2000, T[0], 'tie'], ['Weight', 3000, 270, 'wt'], ['Tie-down', 2000, T[1], 'tie']] }) }),
+    C('sc10-spot-the-wrong-arrow', 'SC10', 'Spot the wrong arrow', 'One arrow in this free body diagram points the wrong way. Which one?', [], 'Weight is the pull of gravity, so it always acts downwards. Suction acts up, and tie-downs pull down.', { kind: 'hotspot', hsSVG: wrongHS(false), correct: [1], instr: 'Tap the arrow that is wrong.', ansHTML: '<div class="ans">The weight arrow should point down</div>', backVis: wrongHS(true) }),
+    C('sc10-will-it-stay-on', 'SC10', 'Will it stay on?', 'A roof has 7200 N of uplift and weighs 2900 N. Two tie-downs can each hold up to 2500 N. Will it stay on?', ['Yes. It can be held down with up to 7900 N', 'No. It can only be held down with 5400 N', 'No. The uplift is bigger than the weight', 'No. The uplift and the 7900 N are not equal'], 'Maximum hold-down = 2900 + 2500 + 2500 = 7900 N. The uplift is less than this, so the tie-downs do not reach their limit.'),
+    C('sc10-will-it-lift-off', 'SC10', 'Will it lift off?', 'A roof has 11 000 N of uplift and weighs 3600 N. Two tie-downs can each hold up to 3500 N. What happens?', ['It lifts off. The uplift is 400 N more than the maximum hold-down', 'It stays on. The maximum hold-down is 14 600 N', 'It stays on. It has two tie-downs as well as its weight', 'It lifts off. The uplift is 7400 N more than the maximum hold-down'], 'Maximum hold-down = 3600 + 3500 + 3500 = 10 600 N. The uplift is 11 000 N, so the tie-downs fail and the roof lifts off.'),
+    C('sc10-how-hard-do-they-pull', 'SC10', 'How hard do they pull?', 'A roof stays still with 6000 N of uplift. It weighs 4000 N. Two tie-downs can each hold up to 3000 N. How hard is each one actually pulling?', ['1000 N', '3000 N', '2000 N', '6000 N'], 'The weight balances 4000 N, so the tie-downs share the other 2000 N. They only pull as hard as they need to. 3000 N is their limit.', { calc: true }),
+    C('sc10-choose-a-fix', 'SC10', 'Choose a fix', 'An engineer finds that a roof’s uplift is 1500 N more than its maximum hold-down. Which change would keep the roof on?', ['Add a tie-down that can hold up to 2000 N', 'Use lighter roofing sheets', 'Change the pitch from 30° to 10°', 'Leave the windows open'], 'An extra 2000 N of hold-down covers the 1500 N gap. Lighter sheets reduce the hold-down, and the other two increase the uplift.'),
+
+    /* FORCE COMPONENTS */
+    C('sc11-tap-the-into-component', 'SC11', 'Tap the into component', 'The wind force has been split into two components. Which arrow is the force into the roof?', [], 'The force into the roof acts at 90° to the surface. Arrow 2 is along the roof, and arrow 1 is the original wind force.', { kind: 'hotspot', hsSVG: compHS(), correct: [2], instr: 'Tap arrow 1, 2 or 3 on the diagram.', ansHTML: '<div class="ans">Arrow 3, at 90° to the roof</div>', backVis: compVis({ a: 36, comp: true }) }),
+    C('sc11-force-into-the-roof', 'SC11', 'Force into the roof', 'What is the force into this roof?', ['700 N', '1212 N', '808 N', '2800 N'], 'F<sub>into</sub> = 1400 × sin 30° = 700 N. Using cos would give the force along the roof instead.', { f: [F.I, F.A], vis: compVis({ a: 30, wind: '1400 N' }), calc: true }),
+    C('sc11-force-along-the-roof', 'SC11', 'Force along the roof', 'What is the force along this roof?', ['2443 N', '889 N', '946 N', '1711 N'], 'F<sub>along</sub> = 2600 × cos 20° = 2443 N. This roof is quite flat, so it makes sense that most of the force goes along it.', { f: [F.I, F.A], vis: compVis({ a: 20, wind: '2600 N' }), calc: true }),
+    C('sc11-check-the-answer', 'SC11', 'Check the answer', 'A 1000 N wind hits a pitched roof. A student works out that the force into the roof is 1400 N. How can you tell this is wrong?', ['A component cannot be bigger than the original force', 'The two components must always be equal', 'The force into a roof must be less than half of the wind', 'Components are not measured in newtons'], 'The components are two parts of the one force. sin θ and cos θ are never more than 1, so neither part can be larger than F.', { f: [F.I, F.A] }),
+    C('sc11-why-cos-for-along', 'SC11', 'Why cos for along', 'Why does the force along the roof use cos θ?', ['It is the side next to the angle, and the wind force is the hypotenuse', 'It is the side opposite the angle, and the wind force is the hypotenuse', 'It is the hypotenuse, and the wind force is the side next to the angle', 'It is always the larger of the two components'], 'cos θ = adjacent ÷ hypotenuse. The force along the roof is adjacent to the pitch angle, so F<sub>along</sub> = F cos θ.', { vis: compVis({ a: 32, comp: true, angle: 'θ' }) }),
+
+    C('sc12-steeper-roof', 'SC12', 'Steeper roof', 'The roof gets steeper but the wind stays the same. What happens to the two components?', ['Into increases, along decreases', 'Into decreases, along increases', 'Both increase', 'Both stay the same'], 'A steeper roof faces the wind more directly, so more of the force goes into it and less slides along it.', { scene: 'pitch', vis: pitchSVG() }),
+    C('sc12-all-of-the-force-into', 'SC12', 'All of the force into', 'Set the surface to the angle where all of the wind’s force goes into it.', [], 'At 90° the surface is a wall and stops the wind completely. The force into it is F × sin 90° = F, and the force along it is zero.', { kind: 'tilt', start: 30, target: 90, instr: 'Move the slider or use the buttons, then press <b>Check</b>.', ansHTML: '<div class="ans">90°, a vertical wall</div>', backVis: compVis({ a: 90, comp: true, x: 330, len: 220 }) }),
+    C('sc12-why-steeper-means-more-into', 'SC12', 'Why steeper means more into', 'Why does a steeper roof have a greater force into its surface?', ['It is closer to a wall, so it blocks more of the wind', 'It is closer to flat, so the wind slides over it', 'It makes the wind blow faster', 'It has more weight pushing back on the wind'], 'A wall takes all of the force into its surface. The closer a roof is to a wall, the more force goes into it.'),
+    C('sc12-equal-components', 'SC12', 'Equal components', 'At which pitch are the force into the roof and the force along the roof equal?', ['45°', '30°', '60°', '90°'], '45° is halfway between a flat roof (all along) and a wall (all into), and sin 45° = cos 45°.', { f: [F.I, F.A] }),
+    C('sc12-flatter-roof', 'SC12', 'Flatter roof', 'Explain what happens when a roof is made flatter.', [], 'A flat roof lets all of the wind slide along it, so as the pitch drops the force moves from into to along.', { kind: 'cloze',
+        text: 'As a roof gets flatter, the force into it [] and the force along it []. At 0°, all of the force goes [] the roof.', answers: ['decreases', 'increases', 'along'], bank: ['decreases', 'increases', 'along', 'into', 'stays the same'], instr: GAPS,
+        ansHTML: '<p class="actext">As a roof gets flatter, the force into it <b>decreases</b> and the force along it <b>increases</b>. At 0°, all of the force goes <b>along</b> the roof.</p>', backVis: compVis({ a: 0, comp: true, x: 250 }) })
+];
+
+const scNum = s => +s.slice(2);
+/* keep numbers and units together */
+const nb = t => t.replace(/(\d) (?=(N|Pa|kg|m²|m|m\/s|km\/h)(?![a-zA-Z]))/g, '$1\u00a0').replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0');
+CARDS.forEach(c => { c.q = nb(c.q); c.exp = nb(c.exp); if (!c.pic) c.opts = c.opts.map(nb); });
+
+/* ========================== Buckles (localStorage) ======================= */
+const PAGE_ID = 'cyclone-forces-flashcards';   /* NEVER CHANGE: it namespaces every buckle this page has awarded */
+CARDS.forEach(c => { c.buckles = 1; });
+
+/* Every ID ever published. Add new IDs here when you publish new cards. Never remove an ID from this list. */
+const RELEASED_IDS = [
+    'sc1-what-the-engineer-explains', 'sc1-broken-bike-chain', 'sc1-improve-the-definition',
+    'sc1-mechanism-or-result', 'sc2-why-suction-lifts', 'sc2-air-rushing-in',
+    'sc2-adding-the-two-forces', 'sc2-why-shutters-help', 'sc2-order-of-failure',
+    'sc2-complete-the-explanation', 'sc3-find-the-sum-symbol', 'sc3-work-out-sum-up',
+    'sc3-meaning-of-equals', 'sc3-sum-equals-zero', 'sc3-up-or-down',
+    'sc4-read-the-diagram', 'sc4-spot-the-balanced-roof', 'sc4-find-the-missing-force',
+    'sc4-which-way-is-it-unbalanced', 'sc4-balance-the-roof', 'sc5-pressure-under-a-crate',
+    'sc5-area-less-than-one', 'sc5-what-250-pa-means', 'sc5-double-force-and-area',
+    'sc6-how-snowshoes-work', 'sc6-highest-pressure-block', 'sc6-halve-the-area',
+    'sc6-fix-the-explanation', 'sc6-sharp-knife', 'sc7-pressure-from-kmh',
+    'sc7-double-the-wind-speed', 'sc7-find-the-mistake', 'sc7-shape-of-the-graph',
+    'sc7-order-the-steps', 'sc8-suction-at-10-degrees', 'sc8-suction-at-30-degrees',
+    'sc8-what-c-tells-you', 'sc8-compare-two-pitches', 'sc8-double-the-area',
+    'sc9-weight-of-a-roof', 'sc9-why-convert-mass', 'sc9-solar-panels',
+    'sc9-weight-and-uplift', 'sc10-draw-the-forces', 'sc10-spot-the-wrong-arrow',
+    'sc10-will-it-stay-on', 'sc10-will-it-lift-off', 'sc10-how-hard-do-they-pull',
+    'sc10-choose-a-fix', 'sc11-tap-the-into-component', 'sc11-force-into-the-roof',
+    'sc11-force-along-the-roof', 'sc11-check-the-answer', 'sc11-why-cos-for-along',
+    'sc12-steeper-roof', 'sc12-all-of-the-force-into', 'sc12-why-steeper-means-more-into',
+    'sc12-equal-components', 'sc12-flatter-roof',
+];
+/* IDs of cards that have been deleted. Keep them here (and in RELEASED_IDS) so they are never reused. */
+const RETIRED_IDS = [];
+/* Only if an ID ever has to change: 'old-id': 'new-id'. Earned buckles are moved across once, never doubled. */
+const ID_ALIASES = {};
+const Buckles = {
+    key: 'buckles-shared',
+    ns(id) { return PAGE_ID + ':' + id; },
+    load() { try { const d = JSON.parse(localStorage.getItem(this.key)); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch (e) { return {}; } },
+    save(d) { try { localStorage.setItem(this.key, JSON.stringify(d)); } catch (e) {} },
+    isDone(id) { return !!this.load()[this.ns(id)]; },
+    award(id, n) { const d = this.load(); const k = this.ns(id); if (!d[k]) { d[k] = n; this.save(d); } },
+    total() { return Object.values(this.load()).reduce((a, b) => a + (Number(b) || 0), 0); },
+    migrate() {
+        const d = this.load(); let changed = false;
+        Object.entries(ID_ALIASES).forEach(([from, to]) => {
+            const kf = this.ns(from), kt = this.ns(to);
+            if (d[kf] !== undefined) { if (d[kt] === undefined) d[kt] = d[kf]; delete d[kf]; changed = true; }
+        });
+        if (changed) this.save(d);
+    }
+};
+Buckles.migrate();
+const BK = '<img src="buckle.svg" alt="" onerror="this.style.display=\'none\'">';
+const earnedIn = list => list.filter(c => Buckles.isDone(c.id)).length;
+function refreshCount() { $('#buckleCount').textContent = Buckles.total(); }
+function celebrate(n) {
+    const a = $('#award');
+    $('#awardText').textContent = '+' + n + ' Buckle' + (n > 1 ? 's' : '') + '!';
+    a.classList.remove('hide'); a.classList.add('show');
+    burstConfetti();
+    setTimeout(() => { a.classList.remove('show'); a.classList.add('hide'); setTimeout(() => a.classList.remove('hide'), 360); }, 1100);
+}
+function burstConfetti() {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'confetti-canvas';
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d'), dpr = window.devicePixelRatio || 1;
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+    const colors = ['#ea008a', '#1b1f45', '#f7a8d4', '#c3c6d0'], cx = innerWidth / 2, cy = innerHeight / 2, parts = [];
+    for (let i = 0; i < 150; i++) {
+        const angle = Math.random() * Math.PI * 2, speed = 4 + Math.random() * 10;
+        parts.push({ x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 4, size: 5 + Math.random() * 7,
+            color: colors[Math.floor(Math.random() * colors.length)], rot: Math.random() * Math.PI, vrot: (Math.random() - .5) * .3, life: 0 });
+    }
+    const gravity = 0.22, drag = 0.992; let frame = 0;
+    (function tick() {
+        frame++;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        parts.forEach(p => {
+            p.vx *= drag; p.vy = p.vy * drag + gravity; p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life++;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.max(0, 1 - p.life / 95);
+            ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+        });
+        if (frame < 95) requestAnimationFrame(tick); else canvas.remove();
+    })();
+}
+
+/* =========================================================
+   SCREENS
+   ========================================================= */
+let screen = 'home', S = null;
+function clearAll() { content.innerHTML = ''; btns.innerHTML = ''; document.querySelectorAll('.pt,.plus,.shock').forEach(e => e.remove()); }
+
+function home() {
+    screen = 'home'; S = null; clearAll();
+    counter.innerHTML = '<span>Year 10 <b>Exam revision</b></span>';
+    progress.style.width = '0';
+    const g = el('div', 'decks');
+    LGS.forEach((lg, i) => {
+        const n = CARDS.filter(c => c.lg === lg.id).length;
+        const b = el('button', 'deck', `<div class="dface">${ICON[lg.id]}<div class="dname">${lg.short}</div><div class="dmeta"><span>${lg.sc[0]} to ${lg.sc[lg.sc.length - 1]}</span><span>${n} cards</span></div><div class="bkmeta">${BK}${earnedIn(CARDS.filter(c => c.lg === lg.id))} <span>/ ${n} buckles</span></div></div>`);
+        b.onclick = () => deckScreen(lg);
+        g.appendChild(b);
+        A(b, [{ opacity: 0, transform: 'translateY(60px) rotate(4deg)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 80 + i * 90 });
+    });
+    content.appendChild(g);
+    say('Choose a deck to see its success criteria.');
+    addBtn('Mix all decks', 'btn2', () => start(CARDS, 'All decks'));
+}
+
+function deckScreen(lg) {
+    screen = 'deck'; clearAll();
+    counter.innerHTML = `<b>${lg.short}</b>`;
+    const sel = new Set(lg.sc);
+    const wrap = el('div', 'dscreen');
+    const left = el('div', 'deck', `<div class="dface">${ICON[lg.id]}<div class="dname">${lg.short}</div><div class="dstate">${lg.text}</div></div>`);
+    const right = el('div', 'sccol');
+    const head = el('div', 'sch', '<span>Success criteria</span>');
+    const allBtn = el('button', '', 'Select all'); head.appendChild(allBtn);
+    const list = el('div', 'sclist');
+    const rows = lg.sc.map(sc => {
+        const n = CARDS.filter(c => c.sc === sc).length;
+        const r = el('button', 'scrow on', `<span class="box">${TICK}</span><span class="code">${sc}</span><span>${SCT[sc]}</span><span class="n">${n} cards</span><span class="bk">${BK}${earnedIn(CARDS.filter(c => c.sc === sc))}/${n}</span>`);
+        r.onclick = () => { sel.has(sc) ? sel.delete(sc) : sel.add(sc); r.classList.toggle('on', sel.has(sc)); upd(); };
+        list.appendChild(r); return r;
+    });
+    allBtn.onclick = () => { lg.sc.forEach(s => sel.add(s)); rows.forEach(r => r.classList.add('on')); upd(); };
+    right.append(head, list); wrap.append(left, right); content.appendChild(wrap);
+    A(left, [{ opacity: 0, transform: 'translateX(-40px) rotate(-3deg)' }, { opacity: 1, transform: 'none' }], { duration: 550 });
+    rows.forEach((r, i) => A(r, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 120 + i * 45, fill: 'backwards' }));
+    say('Tap a success criterion to leave it out, then press <b>Start</b>.');
+    addBtn('Back', 'btn2', home);
+    const go = addBtn('', 'next', () => start(CARDS.filter(c => sel.has(c.sc)), lg.short));
+    function upd() { const n = CARDS.filter(c => sel.has(c.sc)).length; go.textContent = n ? `Start ${n} cards` : 'Start'; go.disabled = !n; }
+    upd();
+}
+
+/* ---------- play ---------- */
+function start(cards, label) {
+    screen = 'play'; clearAll();
+    S = { label, all: cards.slice(), cards: shuffle(cards), i: 0, res: [], newBk: 0, streak: 0, got: 0, rev: 0, tok: Math.random(), locked: true, busy: false };
+    counter.innerHTML = `<div class="piles"><div class="pile" id="pGot"><i></i><b>0</b>Got it</div><div class="pile rv" id="pRev"><i></i><b>0</b>Revise</div></div><div class="divv"></div><span id="cnum"></span>`;
+    const play = el('div', 'play');
+    const cw = el('div', 'cwrap');
+    const opts = el('div', 'optcol');
+    play.append(cw, opts); content.appendChild(play);
+    S.cw = cw; S.optcol = opts;
+    for (let k = 3; k >= 1; k--) { const s = el('div', 'stk'); s.style.transform = `translate(${k * 7}px, ${k * 7}px)`; s.dataset.k = k; cw.appendChild(s); }
+    deal();
+}
+function stackUpdate() {
+    const left = S.cards.length - S.i - 1;
+    S.cw.querySelectorAll('.stk').forEach(s => { const k = +s.dataset.k; s.style.opacity = k <= left ? 1 : 0; });
+}
+const KTYPE = { order: 'Put in order', sort: 'Sort', hotspot: 'Tap the diagram', cloze: 'Fill the gaps', fbd: 'Draw the forces', tilt: 'Set the angle' };
+const typeOf = c => c.kind ? KTYPE[c.kind] : c.scene ? 'Predict' : c.pic ? 'Pick the picture' : c.calc ? 'Calculate' : c.vis ? 'Read the diagram' : 'Think it through';
+const hasKZ = c => c.kind === 'order' || c.kind === 'sort' || c.kind === 'cloze';
+function frontHTML(c) {
+    const bar = c.f ? `<div class="fbar">${c.f.map(t => `<span>${t}</span>`).join('')}</div>` : '';
+    const body = hasKZ(c) ? `<div class="fvis kz kz-${c.kind}"></div>` : c.vis ? `<div class="fvis">${c.vis}${c.scene ? `<button class="replay" aria-label="Replay">${REPLAY}<span>Replay</span></button>` : ''}</div>` : c.f ? '' : `<div class="ghost">${c.sc}</div>`;
+    return `<div class="fmeta"><span class="sctag">${c.sc}</span><span class="tchip">${typeOf(c)}</span>${Buckles.isDone(c.id) ? `<span class="bkchip">${BK}Earned</span>` : ''}<span class="lgc">${LGM[c.lg].tag}</span></div><div class="fq">${c.q}</div>${bar}${body}`;
+}
+function backHTML(c, ok) {
+    const ans = c.ansHTML || (c.pic ? `<div class="apic">${c.opts[c.ans]}</div>` : `<div class="ans">${c.opts[c.ans]}</div>`);
+    const bv = c.backVis || (c.vis && !c.pic ? c.vis : '');
+    const vis = bv ? `<div class="bvis">${bv}</div>` : '';
+    const plain = !bv && !c.pic && !c.ansHTML;
+    return `<div class="bhead ${ok ? 'ok' : 'no'}">${ok ? TICK : CROSS}<span>${ok ? 'Correct' : 'Not quite'}</span><span class="bsc">${c.sc}</span></div>${plain ? `<div class="ghost">${c.sc}</div>` : ''}<div class="bbody${plain ? ' nov' : ''}"><div class="alab">${ok ? 'Answer' : 'The answer is'}</div>${ans}<p class="exp">${c.exp}</p>${vis}</div>`;
+}
+function deal() {
+    const c = S.cur = S.cards[S.i]; S.locked = true; S.ctl = null; S.sc = null;
+    document.getElementById('cnum').innerHTML = `Card <b>${S.i + 1}</b> / ${S.cards.length}`;
+    progress.style.width = (S.i / S.cards.length * 100) + '%';
+    stackUpdate();
+    const card = el('div', 'card');
+    card.innerHTML = `<div class="face front${c.vis || hasKZ(c) ? '' : ' t'}${c.f ? ' hasf' : ''}">${frontHTML(c)}</div><div class="face back pat">${PATTERN}<div class="pcode">${LGM[c.lg].tag}</div></div>`;
+    S.cw.appendChild(card); S.card = card;
+    A(card, [
+        { transform: 'translate(21px, 21px) rotateY(180deg) scale(1)' },
+        { transform: 'translate(-8px, -22px) rotateY(90deg) scale(1.04)', offset: .45 },
+        { transform: 'translate(0px, 0px) rotateY(0deg) scale(1)' }
+    ], { duration: 720 });
+    tone([[520, .07, 'triangle', .05]]);
+    S.optcol.innerHTML = ''; S.optcol.style.height = '100%';
+    btns.innerHTML = '';
+    addBtn('Decks', 'btn2', home);
+    const front = card.querySelector('.front'), done = Buckles.isDone(c.id) ? ' You’ve already earned this buckle.' : '';
+    if (c.kind) {
+        S.ctl = KIND[c.kind](c, front, S.optcol);
+        S.els = [...S.optcol.children];
+        S.els.forEach((b, j) => A(b, [{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 380 + j * 70, fill: 'backwards' }));
+        if (S.ctl.check) {
+            const cb = addBtn('Check', 'next', () => {
+                if (!S || S.locked || !S.ctl.ready()) return;
+                S.locked = true; cb.disabled = true;
+                const r = S.ctl.check();
+                finishKind(r.ok, r.anchor, r.delay || 1100);
+            });
+            cb.id = 'chk';
+            S.refresh = () => { cb.disabled = !S.ctl.ready(); };
+            S.refresh();
+        }
+        say(c.instr + done);
+    } else {
+        S.order = c.ordered ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]);
+        const box = el('div', 'opts');
+        let grid = box;
+        if (c.pic) { grid = el('div', 'pgrid'); box.appendChild(grid); }
+        const short = !c.pic && c.opts.every(o => o.length < 16);
+        S.els = S.order.map((oi, j) => {
+            const b = el('button', c.pic ? 'pcard' : 'opt' + (short ? ' short' : ''), c.pic ? `<span class="l">${'ABCD'[j]}</span>${c.opts[oi]}` : `<span class="l">${'ABCD'[j]}</span><span>${c.opts[oi]}</span>`);
+            b.onclick = () => choose(j);
+            b.style.opacity = 0;
+            grid.appendChild(b);
+            A(b, [{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 380 + j * 70, fill: 'forwards' }).then(() => { b.style.opacity = ''; });
+            return b;
+        });
+        S.optcol.appendChild(box);
+        say((c.scene ? 'Watch the roof, then choose your prediction. Press <b>Replay</b> to watch again.' : c.calc ? 'Work it out on your calculator, then choose your answer.' : 'Choose the best answer. You can also press <b>1</b> to <b>4</b> on the keyboard.') + done);
+    }
+    if (c.scene) {
+        const sv = front.querySelector('.fvis svg'), ctl = SCENE[c.scene](sv);
+        S.sc = ctl;
+        setTimeout(() => { if (S && S.cur === c) ctl.intro(); }, 760);
+        front.querySelector('.replay').onclick = () => ctl.intro();
+    }
+    setTimeout(() => { if (S && S.cur === c) S.locked = false; }, 450);
+}
+const PRAISE = ['Nailed it.', 'Spot on.', 'Great thinking.', 'That’s it.', 'Exactly right.', 'Well reasoned.', 'Brilliant.'];
+function choose(j) {
+    if (!S || S.locked || S.cur.kind) return;
+    S.locked = true;
+    const c = S.cur, ok = S.order[j] === c.ans, b = S.els[j];
+    S.els.forEach((e, k) => {
+        e.disabled = true; e.style.opacity = '';
+        if (k === j) { e.classList.add(ok ? 'right' : 'wrong'); if (ok) e.querySelector('.l').innerHTML = TICK; }
+        else if (S.order[k] === c.ans) e.classList.add('reveal');
+        else e.classList.add('dim');
+    });
+    resolve(ok, b);
+}
+function finishKind(ok, anchor, delay) {
+    const c = S.cur;
+    if (ok && Buckles.isDone(c.id)) { const r = local(anchor.getBoundingClientRect()); burst(r.x + r.w / 2, r.y + r.h / 2, 26); tone([[784, .11], [1175, .24]]); }
+    setTimeout(() => { if (S && S.cur === c) resolve(ok, anchor, true); }, delay);
+}
+function resolve(ok, b, quiet) {
+    const c = S.cur;
+    S.res.push({ c, ok });
+    const back = S.card.querySelector('.back');
+    back.className = 'face back';
+    back.innerHTML = backHTML(c, ok);
+    A(S.card, [
+        { transform: 'translate(0px, 0px) rotateY(0deg) scale(1)' },
+        { transform: 'translate(0px, -14px) rotateY(-90deg) scale(1.04)', offset: .5 },
+        { transform: 'translate(0px, 0px) rotateY(-180deg) scale(1)' }
+    ], { duration: 640 });
+    if (c.scene) { const sv = back.querySelector('.bvis svg'); if (sv) { const ctl = SCENE[c.scene](sv); setTimeout(() => { if (S && S.cur === c) ctl.outcome(); }, 650); } }
+    if (ok) {
+        S.streak++;
+        const r = local(b.getBoundingClientRect());
+        const fresh = !Buckles.isDone(c.id);
+        if (fresh) { Buckles.award(c.id, c.buckles); refreshCount(); celebrate(c.buckles); S.newBk++; tone([[784, .1], [988, .1], [1319, .26]]); }
+        else if (!quiet) { burst(r.x + r.w / 2, r.y + r.h / 2, S.streak >= 3 ? 34 : 24); tone(S.streak >= 3 ? [[784, .1], [988, .1], [1319, .26]] : [[784, .11], [1175, .24]]); }
+        if (!fresh || S.streak >= 3) plusOne(r.x + r.w / 2, r.y - 10, S.streak >= 3 ? `${S.streak} in a row` : '+1');
+        if (!quiet) A(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 360, fill: 'none' });
+        say(`<b>${PRAISE[Math.floor(Math.random() * PRAISE.length)]}</b> ${fresh ? 'You earned a buckle.' : S.streak >= 3 ? `That’s ${S.streak} in a row.` : 'You’ve already earned this buckle.'}`);
+    } else {
+        S.streak = 0;
+        tone([[196, .22, 'triangle', .1]]);
+        say('<b class="no">Not quite.</b> Read the answer card so it sticks next time.');
+    }
+    btns.innerHTML = '';
+    addBtn('Decks', 'btn2', home);
+    const nx = addBtn(S.i === S.cards.length - 1 ? 'See results' : 'Next card', 'next', next);
+    nx.classList.add('pop-in');
+    setTimeout(() => nx.focus({ preventScroll: true }), 50);
+}
+
+/* ---------- drag and drop: drag a tile, or tap it ---------- */
+function dnd(pool, zones, onChange, o = {}) {
+    let sel = null;
+    const all = () => [pool, ...zones];
+    const zoneOf = t => all().find(z => z.box.contains(t));
+    const armAll = on => zones.forEach(z => z.el.classList.toggle('armed', on));
+    const deselect = () => { if (sel) sel.classList.remove('sel'); sel = null; armAll(false); };
+    function moveTo(t, z) {
+        t.style.transform = ''; t.classList.remove('wrong', 'drag');
+        z.box.appendChild(t);
+        A(t, [{ transform: 'scale(.82)' }, { transform: 'scale(1.06)', offset: .6 }, { transform: 'scale(1)' }], { duration: 300, fill: 'none' });
+        tone([[660, .05, 'triangle', .05]]);
+        deselect(); onChange();
+    }
+    function put(t, z) {
+        if (zoneOf(t) === z) { t.style.transform = ''; return; }
+        if (z.cap === 1) { const ex = z.box.querySelector('.tile'); if (ex) moveTo(ex, pool); }
+        moveTo(t, z);
+    }
+    const hit = (x, y) => all().find(z => { const r = z.el.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+    zones.forEach(z => z.el.addEventListener('click', () => { if (sel && S && !S.locked) put(sel, z); }));
+    function tile(html, key, cls = '') {
+        const t = el('span', 'tile ' + cls, html);
+        t.k = key; t.tabIndex = 0; t.setAttribute('role', 'button');
+        const tap = () => {
+            if (!S || S.locked) return;
+            if (zoneOf(t) !== pool) { put(t, pool); return; }
+            if (o.auto) { const e = zones.find(z => !z.box.querySelector('.tile')); if (e) put(t, e); return; }
+            if (sel === t) { deselect(); return; }
+            deselect(); sel = t; t.classList.add('sel'); armAll(true);
+        };
+        t.addEventListener('click', e => e.stopPropagation());
+        t.addEventListener('pointerdown', e => {
+            if (!S || S.locked || e.button > 0) return;
+            e.preventDefault(); e.stopPropagation();
+            if (zoneOf(t) !== pool) { put(t, pool); return; }
+            t.setPointerCapture(e.pointerId);
+            const sx = e.clientX, sy = e.clientY; let moved = false;
+            const move = ev => {
+                const dx = ev.clientX - sx, dy = ev.clientY - sy;
+                if (!moved && Math.hypot(dx, dy) > 6) { moved = true; t.classList.add('drag'); deselect(); }
+                if (!moved) return;
+                t.style.transform = `translate(${dx / scaleK}px, ${dy / scaleK}px) rotate(-3deg) scale(1.05)`;
+                const h = hit(ev.clientX, ev.clientY);
+                all().forEach(z => z.el.classList.toggle('hover', z === h && z !== pool));
+            };
+            const up = ev => {
+                t.removeEventListener('pointermove', move); t.removeEventListener('pointerup', up); t.removeEventListener('pointercancel', up);
+                all().forEach(z => z.el.classList.remove('hover'));
+                if (!moved) { tap(); return; }
+                t.classList.remove('drag');
+                const h = hit(ev.clientX, ev.clientY);
+                if (h && h !== pool) put(t, h); else { t.style.transform = ''; }
+            };
+            t.addEventListener('pointermove', move); t.addEventListener('pointerup', up); t.addEventListener('pointercancel', up);
+        });
+        t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); tap(); } });
+        return t;
+    }
+    return { tile };
+}
+const ARW = { l: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', r: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>', u: '<svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></svg>', d: '<svg viewBox="0 0 24 24"><path d="M12 4v15M5 12l7 7 7-7"/></svg>' };
+const KIND = {
+    order(c, front, col) {
+        const kz = front.querySelector('.kz');
+        kz.innerHTML = `<div class="ordtop">${c.ordTop}</div><div class="ogrid"></div>`;
+        const grid = kz.querySelector('.ogrid');
+        const slots = c.seq.map((k, i) => { const s = el('div', 'slot', `<b>${i + 1}</b><div class="sb"></div>`); grid.appendChild(s); return s; });
+        const pool = el('div', 'pool poolt'); col.appendChild(pool);
+        const zones = slots.map(s => ({ el: s, box: s.querySelector('.sb'), cap: 1 }));
+        const D = dnd({ el: pool, box: pool }, zones, () => S.refresh && S.refresh(), { auto: true });
+        shuffle(c.seq).forEach(k => pool.appendChild(D.tile(k, k)));
+        return {
+            ready: () => !pool.querySelector('.tile'),
+            check() {
+                let ok = true;
+                zones.forEach((z, i) => { const t = z.box.querySelector('.tile'); const r = t.k === c.seq[i]; t.classList.add(r ? 'right' : 'wrong'); if (!r) ok = false; });
+                return { ok, anchor: grid };
+            }
+        };
+    },
+    sort(c, front, col) {
+        const kz = front.querySelector('.kz');
+        kz.innerHTML = `<div class="bins">${c.bins.map((b, i) => `<div class="bin${i ? '' : ' pk'}"><h3>${b[0]}</h3><div class="sub">${b[1]}</div><div class="area"></div></div>`).join('')}</div>`;
+        const bins = [...kz.querySelectorAll('.bin')];
+        const pool = el('div', 'pool poolt'); col.appendChild(pool);
+        const zones = bins.map((b, i) => ({ el: b, box: b.querySelector('.area'), cap: Infinity, key: i }));
+        const D = dnd({ el: pool, box: pool }, zones, () => S.refresh && S.refresh());
+        shuffle(c.items).forEach(([html, k]) => pool.appendChild(D.tile(html, k)));
+        return {
+            ready: () => !pool.querySelector('.tile'),
+            check() {
+                let ok = true;
+                zones.forEach(z => z.box.querySelectorAll('.tile').forEach(t => { const r = t.k === z.key; t.classList.add(r ? 'right' : 'wrong'); if (!r) ok = false; }));
+                return { ok, anchor: kz };
+            }
+        };
+    },
+    cloze(c, front, col) {
+        const kz = front.querySelector('.kz');
+        let i = 0;
+        kz.innerHTML = `<p class="ctext">${c.text.replace(/\[\]/g, () => `<span class="blank" data-i="${i++}"><span class="bb"></span></span>`)}</p>`;
+        const blanks = [...kz.querySelectorAll('.blank')];
+        const pool = el('div', 'pool'); col.appendChild(pool);
+        const zones = blanks.map(b => ({ el: b, box: b.querySelector('.bb'), cap: 1 }));
+        const D = dnd({ el: pool, box: pool }, zones, () => S.refresh && S.refresh(), { auto: true });
+        shuffle(c.bank).forEach(w => pool.appendChild(D.tile(w, w, 'wtile')));
+        return {
+            ready: () => zones.every(z => z.box.querySelector('.tile')),
+            check() {
+                let ok = true;
+                zones.forEach((z, k) => { const t = z.box.querySelector('.tile'); const r = t.k === c.answers[k]; t.classList.add(r ? 'right' : 'wrong'); if (!r) ok = false; });
+                return { ok, anchor: kz };
+            }
+        };
+    },
+    hotspot(c, front, col) {
+        const w = el('div', 'hsw', c.hsSVG); col.appendChild(w);
+        const svg = w.querySelector('svg');
+        svg.querySelectorAll('.hs').forEach(g => {
+            const go = () => {
+                if (!S || S.locked) return;
+                S.locked = true;
+                const k = +g.dataset.k, ok = c.correct.includes(k);
+                svg.classList.add('done');
+                svg.querySelectorAll('.hs').forEach(h => { const kk = +h.dataset.k; if (c.correct.includes(kk)) h.classList.add('good'); else if (h !== g) h.classList.add('off'); });
+                g.classList.add(ok ? 'good' : 'bad');
+                tone([[660, .05, 'triangle', .05]]);
+                finishKind(ok, g, 1200);
+            };
+            g.addEventListener('click', go);
+            g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        });
+        return {};
+    },
+    /* draw a free body diagram: each force is a whole number of grid squares, up is positive */
+    fbd(c, front, col) {
+        const free = c.forces.filter(f => !f.lock), s = 28, ry = 8.6 * s, rh = s, vh = ry + rh + 4.4 * s, val = new Map(c.forces.map(f => [f, f.v0 || 0]));
+        const w = el('div', 'hsw builder');
+        w.innerHTML = `<svg class="vis" viewBox="0 0 520 ${vh}" preserveAspectRatio="xMidYMid meet">${gridG(520, vh, s, 260, ry)}<g class="gl"></g><rect x="50" y="${ry}" width="420" height="${rh}" fill="${NV}"/>${tx(150, ry + 21, 'Roof', { fill: '#fff' })}</svg><div class="ctl">${free.map((f, i) => `<div class="crow"><span>${f.n}</span><button class="sbtn" data-i="${i}" data-d="-1" aria-label="${f.n}: one square down">${ARW.d}</button><output></output><button class="sbtn" data-i="${i}" data-d="1" aria-label="${f.n}: one square up">${ARW.u}</button></div>`).join('')}</div>`;
+        col.appendChild(w);
+        const g = w.querySelector('.gl'), outs = [...w.querySelectorAll('output')];
+        const draw = () => {
+            /* forces that share an x and a side are drawn next to each other */
+            let h = ''; const used = {};
+            c.forces.forEach(f => {
+                const v = val.get(f); if (!v) return;
+                f.xs.forEach((x0, i) => {
+                    const key = x0 + (v > 0 ? 'u' : 'd'), n = used[key] = (used[key] || 0) + 1, x = x0 + (n - 1) * 34, y = v > 0 ? ry : ry + rh, edge = x < 150;
+                    h += blk(x, y, v * s, f.style, 16);
+                    const ly = v > 0 ? ry - Math.max(v * s / 2 + 4, 32) : ry + rh + 24, a = edge ? 'end' : 'start', lx = x + (edge ? -24 : 24);
+                    if (n === 1) h += th(lx, ly, f.n.replace('Each tie-down', 'Tie-down'), { c: 'lbs', a }) + th(lx, ly + 20, num(Math.abs(v) * 1000) + ' N', { c: 'lbs', a });
+                });
+            });
+            g.innerHTML = h;
+            free.forEach((f, i) => { const v = val.get(f); outs[i].textContent = v ? `${Math.abs(v)} ${v > 0 ? 'up' : 'down'}` : 'not set'; });
+        };
+        w.querySelectorAll('.sbtn').forEach(b => b.onclick = () => {
+            if (!S || S.locked) return;
+            const f = free[+b.dataset.i]; val.set(f, Math.max(-4, Math.min(8, val.get(f) + +b.dataset.d)));
+            tone([[620, .04, 'triangle', .05]]); draw(); S.refresh && S.refresh();
+        });
+        draw();
+        return {
+            ready: () => free.every(f => val.get(f) !== 0),
+            check() { w.classList.add('done'); return { ok: free.every(f => val.get(f) === f.t), anchor: g }; }
+        };
+    },
+    /* tilt a surface to a target angle. The components are only shown after checking */
+    tilt(c, front, col) {
+        let a = c.start, touched = false;
+        const w = el('div', 'hsw builder'), M = { x: 268, y: 330, len: 270, L: 240 };
+        w.innerHTML = `<svg class="vis" viewBox="0 0 520 360" preserveAspectRatio="xMidYMid meet"><g class="gl"></g></svg><div class="ctl"><div class="prow"><button class="sbtn" data-d="-5" aria-label="Flatter">${ARW.l}</button><input type="range" min="0" max="90" step="5" value="${a}" aria-label="Angle of the surface"><button class="sbtn" data-d="5" aria-label="Steeper">${ARW.r}</button><output></output></div></div>`;
+        col.appendChild(w);
+        const g = w.querySelector('.gl'), rg = w.querySelector('input'), out = w.querySelector('output');
+        const draw = comp => { g.innerHTML = compG({ ...M, a, comp }); out.textContent = a + '°'; rg.value = a; };
+        const set = v => { if (!S || S.locked) { rg.value = a; return; } a = Math.max(0, Math.min(90, v)); touched = true; draw(false); S.refresh && S.refresh(); };
+        rg.oninput = () => set(+rg.value);
+        w.querySelectorAll('.sbtn').forEach(b => b.onclick = () => set(a + +b.dataset.d));
+        draw(false);
+        return { ready: () => touched, check() { w.classList.add('done'); draw(true); A(g, [{ opacity: .3 }, { opacity: 1 }], { duration: 500 }); return { ok: a === c.target, anchor: g, delay: 1900 }; } };
+    }
+};
+
+async function next() {
+    if (!S || S.busy || !S.locked) return;
+    S.busy = true;
+    const tok = S.tok, last = S.res[S.res.length - 1], pile = document.getElementById(last.ok ? 'pGot' : 'pRev');
+    const pr = local(pile.querySelector('i').getBoundingClientRect()), cr = local(S.card.getBoundingClientRect());
+    const dx = pr.x + pr.w / 2 - (cr.x + cr.w / 2), dy = pr.y + pr.h / 2 - (cr.y + cr.h / 2);
+    btns.querySelectorAll('button').forEach(b => b.disabled = true);
+    S.els.forEach((e, k) => A(e, [{ opacity: getComputedStyle(e).opacity, transform: 'none' }, { opacity: 0, transform: 'translateX(-20px)' }], { duration: 260, delay: k * 30 }));
+    const card = S.card;
+    await A(card, [
+        { transform: 'translate(0px, 0px) rotateY(-180deg) scale(1) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) rotateY(-180deg) scale(.05) rotate(${last.ok ? -14 : 14}deg)`, opacity: .7 }
+    ], { duration: 560, easing: 'cubic-bezier(.55,0,.8,.45)' });
+    if (!S || S.tok !== tok) return;
+    card.remove();
+    if (last.ok) S.got++; else S.rev++;
+    const n = pile.querySelector('b'); n.textContent = last.ok ? S.got : S.rev;
+    A(pile, [{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 380, fill: 'none' });
+    if (last.ok) burst(pr.x + pr.w / 2, pr.y + pr.h / 2, 10, 70);
+    S.i++;
+    S.busy = false;
+    if (S.i >= S.cards.length) results(); else deal();
+}
+
+/* ---------- feedback effects ---------- */
+function burst(x, y, n = 24, spread = 130) {
+    const sh = el('div', 'shock'); sh.style.cssText = `left:${x - 20}px;top:${y - 20}px;width:40px;height:40px`; stage.appendChild(sh);
+    A(sh, [{ transform: 'scale(.3)', opacity: 1 }, { transform: `scale(${spread / 22})`, opacity: 0 }], { duration: 600, easing: 'cubic-bezier(.1,.7,.3,1)' }).then(() => sh.remove());
+    for (let i = 0; i < n; i++) {
+        const p = el('i', 'pt'), sz = 7 + Math.random() * 9, a = Math.random() * Math.PI * 2, d = spread * (.45 + Math.random() * .75), col = [PK, PK, NV, '#ff7cc4'][i % 4];
+        const star = i % 5 === 0, round = i % 3 === 0;
+        p.style.cssText = `left:${x - sz / 2}px;top:${y - sz / 2}px;width:${star ? sz * 1.7 : sz}px;height:${star ? sz * 1.7 : sz}px;background:${col};border-radius:${round && !star ? '50%' : '2px'};${star ? 'clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)' : ''}`;
+        stage.appendChild(p);
+        A(p, [{ transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 50}px) rotate(${(Math.random() - .5) * 600}deg) scale(.3)`, opacity: 0 }],
+            { duration: 700 + Math.random() * 450, easing: 'cubic-bezier(.12,.7,.3,1)' }).then(() => p.remove());
+    }
+}
+function plusOne(x, y, t) {
+    const p = el('div', 'plus', t); stage.appendChild(p); p.style.left = (x - p.offsetWidth / 2) + 'px'; p.style.top = y + 'px';
+    A(p, [{ transform: 'translateY(10px) scale(.6)', opacity: 0 }, { transform: 'translateY(-26px) scale(1.1)', opacity: 1, offset: .3 }, { transform: 'translateY(-70px) scale(1)', opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.2,.8,.2,1)' }).then(() => p.remove());
+}
+
+/* ---------- results ---------- */
+function results() {
+    screen = 'results'; clearAll();
+    const res = S.res, N = res.length, n = res.filter(r => r.ok).length;
+    counter.innerHTML = `<span><b>${S.label}</b> complete</span>`;
+    progress.style.width = '100%';
+    const wrap = el('div', 'res');
+    const left = el('div', 'rleft');
+    const C2 = 2 * Math.PI * 84;
+    left.innerHTML = `<div class="ringw"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" fill="none" stroke="${LT}" stroke-width="18"/><circle class="rg" cx="100" cy="100" r="84" fill="none" stroke="${PK}" stroke-width="18" stroke-dasharray="${C2.toFixed(1)}" stroke-dashoffset="${C2.toFixed(1)}"/></svg><div class="rnum"><b id="rn">0</b><span>/ ${N}</span></div></div><div class="rlab">Cards correct</div><div class="rbk">${BK}<b>${earnedIn(S.all)} / ${S.all.length}</b><span>Buckles${S.newBk ? ` (+${S.newBk} new)` : ''}</span></div>`;
+    const missed = res.filter(r => !r.ok).map(r => r.c);
+    if (missed.length) { const b = el('button', 'next', `Revise ${missed.length} missed card${missed.length > 1 ? 's' : ''}`); b.onclick = () => start(missed, 'Revision'); left.appendChild(b); }
+    const ag = el('button', 'btn2', 'Play these cards again'); ag.onclick = () => start(S.all, S.label); left.appendChild(ag);
+    const hm = el('button', 'btn2', 'Choose another deck'); hm.onclick = home; left.appendChild(hm);
+
+    const scs = [...new Set(res.map(r => r.c.sc))].sort((a, b) => scNum(a) - scNum(b));
+    const compact = scs.length > 8;
+    const right = el('div', 'rright');
+    right.innerHTML = `<div class="rhead"><span>Your cards by success criterion</span><i><span class="chip y">${TICK}Correct</span><span class="chip n">${CROSS}Revise</span></i></div>`;
+    const list = el('div', 'rlist' + (compact ? ' three' : scs.length > 4 ? ' two' : ''));
+    const blocks = scs.map(sc => {
+        const rs = res.filter(r => r.c.sc === sc).sort((a, b) => b.ok - a.ok), k = rs.filter(r => r.ok).length, f = k / rs.length;
+        const tag = f === 1 ? '<span class="tag sec">Secure</span>' : f >= .5 ? '<span class="tag near">Nearly</span>' : '<span class="tag rev">Revise</span>';
+        const chips = rs.map(r => compact && r.ok ? `<span class="chip y dot" title="${r.c.label}">${TICK}</span>` : `<span class="chip ${r.ok ? 'y' : 'n'}">${r.ok ? TICK : CROSS}${r.c.label}</span>`).join('');
+        const b = el('div', 'rblock', `<div class="rbh"><span class="rsc">${sc}</span>${tag}<b>${k} / ${rs.length}</b></div>${compact ? '' : `<div class="rtx">${SCT[sc]}</div>`}<div class="chips">${chips}</div>`);
+        list.appendChild(b); return b;
+    });
+    right.appendChild(list);
+    wrap.append(left, right); content.appendChild(wrap);
+    let rsz = 1;
+    while (list.scrollHeight > list.clientHeight + 1 && rsz > .72) { rsz -= .03; list.style.setProperty('--rs', rsz.toFixed(2)); }
+    blocks.forEach((b, i) => A(b, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 250 + i * 60, fill: 'backwards' }));
+    say('Take a screenshot of this screen and paste it into Stile as evidence of your revision.');
+    const ring = left.querySelector('.rg'), frac = N ? n / N : 0;
+    A(ring, [{ strokeDashoffset: C2 }, { strokeDashoffset: C2 * (1 - frac) }], { duration: 1300, delay: 200, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    const rn = left.querySelector('#rn'), t0 = performance.now() + 200, tok = S.tok;
+    const tick = t => { if (!S || S.tok !== tok || screen !== 'results') return; const k = Math.max(0, Math.min(1, (t - t0) / 1300)); rn.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); else if (frac >= .8) ringCelebrate(); };
+    requestAnimationFrame(tick);
+    tone([[523, .1], [659, .1], [784, .1], [1047, .3]]);
+}
+function ringCelebrate() {
+    const r = local(document.querySelector('.ringw').getBoundingClientRect());
+    burst(r.x + r.w / 2, r.y + r.h / 2, 40, 200);
+}
+
+/* keyboard */
+document.addEventListener('keydown', e => {
+    if (screen !== 'play' || !S || S.cur.kind || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = '1234'.indexOf(e.key) >= 0 ? '1234'.indexOf(e.key) : 'abcd'.indexOf(e.key.toLowerCase());
+    if (k >= 0 && !S.locked && e.key.length === 1) { e.preventDefault(); choose(k); }
+});
+
+/* ---------- scale to window ---------- */
+function fit() {
+    scaleK = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = `scale(${scaleK})`;
+    stage.style.margin = `${(720 * scaleK - 720) / 2}px ${(1280 * scaleK - 1280) / 2}px`;
+}
+window.addEventListener('resize', fit);
+fit();
+
+/* ---------- data check: runs on every load and reports problems before students find them ---------- */
+function validateCards() {
+    const err = [], warn = [], seen = new Map(), labels = new Set(), idRx = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+    const released = new Set(RELEASED_IDS), retired = new Set(RETIRED_IDS);
+    CARDS.forEach((c, i) => {
+        const at = `Card ${i + 1} (${c.id || 'no id'})`;
+        if (typeof c.id !== 'string' || !idRx.test(c.id)) err.push(`${at}: the ID must use lowercase letters, numbers and hyphens only.`);
+        if (seen.has(c.id)) err.push(`${at}: duplicate ID, also used by card ${seen.get(c.id) + 1}. Both would share one buckle.`); else seen.set(c.id, i);
+        if (retired.has(c.id)) err.push(`${at}: this ID was retired and must not be reused. Choose a new ID.`);
+        if (!released.has(c.id)) warn.push(`${at}: new ID. Add '${c.id}' to RELEASED_IDS when you publish this card.`);
+        if (!SCT[c.sc] || !LGOF[c.sc]) err.push(`${at}: ${c.sc} is not listed in SCT and LGS.`);
+        if (!c.label || !c.q || !c.exp) err.push(`${at}: label, question and explanation are all required.`);
+        const lk = c.sc + '|' + c.label; if (labels.has(lk)) warn.push(`${at}: another ${c.sc} card has the label "${c.label}".`); labels.add(lk);
+        if (c.scene && (!SCENE[c.scene] || !c.vis)) err.push(`${at}: scene "${c.scene}" needs a matching SCENE entry and a vis.`);
+        if (c.kind) {
+            if (!KIND[c.kind]) { err.push(`${at}: unknown kind "${c.kind}".`); return; }
+            if (!c.instr) warn.push(`${at}: add an instr line so students know what to do.`);
+            if (c.kind === 'order' && (!Array.isArray(c.seq) || c.seq.length < 2)) err.push(`${at}: order cards need seq (2 or more).`);
+            if (c.kind === 'sort' && (!Array.isArray(c.bins) || c.bins.length !== 2 || !Array.isArray(c.items) || c.items.some(it => !(it[1] === 0 || it[1] === 1)))) err.push(`${at}: sort cards need 2 bins and items tagged 0 or 1.`);
+            if (c.kind === 'cloze') {
+                const gaps = (c.text.match(/\[\]/g) || []).length, bank = (c.bank || []).slice();
+                if (gaps !== (c.answers || []).length) err.push(`${at}: the text has ${gaps} gaps but ${(c.answers || []).length} answers.`);
+                (c.answers || []).forEach(a => { const k = bank.indexOf(a); if (k < 0) err.push(`${at}: the answer "${a}" is missing from the word bank.`); else bank.splice(k, 1); });
+            }
+            if (c.kind === 'hotspot' && (!c.hsSVG || !Array.isArray(c.correct) || !c.correct.length)) err.push(`${at}: hotspot cards need hsSVG and a correct list.`);
+            if (c.kind === 'fbd' && (!Array.isArray(c.forces) || !c.forces.some(f => !f.lock) || c.forces.some(f => !Number.isInteger(f.t) || !f.t || f.t > 8 || f.t < -4))) err.push(`${at}: fbd cards need forces with whole number targets from -4 to 8.`);
+            if (c.kind === 'tilt' && (c.target % 5 || c.target < 0 || c.target > 90)) err.push(`${at}: tilt cards need a target from 0 to 90 in steps of 5.`);
+        } else {
+            if (!Array.isArray(c.opts) || c.opts.length !== 4 || new Set(c.opts).size !== 4) err.push(`${at}: multiple choice cards need exactly 4 different options.`);
+            if (!Number.isInteger(c.ans) || c.ans < 0 || c.ans > 3) err.push(`${at}: ans must be 0, 1, 2 or 3.`);
+        }
+    });
+    RELEASED_IDS.forEach(id => { if (!seen.has(id) && !retired.has(id) && !ID_ALIASES[id]) err.push(`Released ID '${id}' is missing. If the card was deleted, add it to RETIRED_IDS. If it was renamed, restore the old ID or add an ID_ALIASES entry.`); });
+    Object.entries(ID_ALIASES).forEach(([a, b]) => { if (!seen.has(b)) err.push(`ID_ALIASES points '${a}' to '${b}', but no card has the ID '${b}'.`); });
+    if (err.length || warn.length) {
+        console.group(`Card data check: ${err.length} problems, ${warn.length} reminders`);
+        err.forEach(m => console.error(m)); warn.forEach(m => console.warn(m)); console.groupEnd();
+        const b = el('button', 'devcheck' + (err.length ? ' bad' : ''), `Card data check: ${err.length ? `${err.length} to fix` : `${warn.length} to review`}. Open the browser console for details.`);
+        b.title = 'Click to hide'; b.onclick = () => b.remove(); stage.appendChild(b);
+    }
+    return { err, warn };
+}
+window.addEventListener('storage', e => { if (e.key === 'buckles-shared') refreshCount(); });
+refreshCount();
+validateCards();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fit(); refreshCount(); home(); });
+</script>
+</body>
+</html>
