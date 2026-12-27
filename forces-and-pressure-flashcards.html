@@ -388,13 +388,9 @@
       Tap the diagram:  { kind: 'hotspot', hsSVG, correct: [indexes], instr, ansHTML, backVis }
       Draw the forces:  { kind: 'fbd', forces: [{ n, xs, style, t: target squares (up is positive), v0?, lock? }], instr, ansHTML, backVis }
       Set the angle:    { kind: 'tilt', start, target, instr, ansHTML, backVis }
-      f shows a formula strip on the front of the card (students are given formulas in the exam).
+      f shows a formula strip on the front of the card (students are not expected to memorise formulas).
 
-   5. EXAM SECURITY
-      - No card reuses the numbers or scenarios from either version of the exam. Keep it that
-        way when adding cards.
-
-   6. HOUSE STYLE
+   5. HOUSE STYLE
       - Swiss design, navy #1b1f45 and pink #ea008a, Barlow / Helvetica, 1280 x 720 stage.
       - Australian English in all student-facing text. No em dashes.
       - Animations always play at full speed. Do not add any code that shortens or disables
@@ -650,7 +646,7 @@ const LGS = [
     { id: 'wind', short: 'Wind Pressure &amp; Suction Forces', tag: 'Wind', text: 'We are learning how to calculate the forces that wind creates on walls and roofs.', sc: ['SC7', 'SC8', 'SC9', 'SC10'] },
     { id: 'components', short: 'Force Components', tag: 'Components', text: 'We are learning how to break a wind force into two components acting on a roof.', sc: ['SC11', 'SC12'] }
 ];
-/* same wording and order as the exam revision checklist */
+/* same wording and order as the revision checklist */
 const SCT = {
     SC1: 'I can define failure mechanism in my own words.',
     SC2: 'I can explain how suction and internal pressure combine to lift a roof off.',
@@ -867,7 +863,7 @@ function clearAll() { content.innerHTML = ''; btns.innerHTML = ''; document.quer
 
 function home() {
     screen = 'home'; S = null; clearAll();
-    counter.innerHTML = '<span>Year 10 <b>Exam revision</b></span>';
+    counter.innerHTML = '<span>Year 10 <b>Built to Extremes Revision</b></span>';
     progress.style.width = '0';
     const g = el('div', 'decks');
     LGS.forEach((lg, i) => {
