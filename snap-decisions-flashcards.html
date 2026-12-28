@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snap Decisions Revision</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='7' y='13' width='32' height='44' rx='5' fill='%231b1f45' stroke='%23fff' stroke-width='2.5' transform='rotate(-12 23 35)'/%3E%3Crect x='24' y='8' width='32' height='44' rx='5' fill='%23ea008a' stroke='%23fff' stroke-width='2.5' transform='rotate(9 40 30)'/%3E%3Crect x='31' y='17' width='15' height='4' rx='2' fill='%23fff' transform='rotate(9 40 30)'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --navy: #1b1f45;
+        --pink: #ea008a;
+        --mid-grey: #8a8d99;
+        --light-grey: #e8e8e8;
+        --blank: #f0f3f6;
+        --tint: #e9ecf5;
+        --cond: 'Barlow Condensed', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --body: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --math: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --ease: cubic-bezier(.2,.8,.2,1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: var(--body); background: #eaeaea; color: var(--navy);
+        display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
+    .stage { width: 1280px; height: 720px; background: #fff; border-top: 6px solid var(--navy); position: relative; padding: 36px 64px 0; flex-shrink: 0; overflow: hidden; transform-origin: center; }
+    .top { gap: 24px; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid var(--navy); padding-bottom: 12px; height: 70px; }
+    .sheet-title { white-space: nowrap; flex: 1; min-width: 0; overflow: hidden; font-family: var(--cond); font-size: 42px; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; margin: 0; line-height: 1; }
+    .sheet-title span { color: var(--pink); }
+    .topr { display: flex; align-items: center; gap: 22px; }
+    .counter { white-space: nowrap; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; color: var(--mid-grey); text-transform: uppercase; display: flex; align-items: center; gap: 22px; }
+    .counter b { color: var(--navy); }
+    .snd { width: 40px; height: 40px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; color: var(--navy); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .snd svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .snd.on { background: var(--navy); color: #fff; }
+    .content { position: absolute; left: 64px; right: 64px; top: 124px; bottom: 108px; }
+    .caption { position: absolute; left: 64px; right: 64px; bottom: 28px; min-height: 60px; display: flex; align-items: center; gap: 16px; font-size: 24px; font-weight: 500; line-height: 1.3; }
+    .caption::before { content: ''; width: 10px; height: 10px; background: var(--pink); flex-shrink: 0; }
+    .caption .txt { flex: 1; }
+    .caption b { color: var(--pink); font-weight: 800; }
+    .caption b.no { color: var(--navy); }
+    .caption .in { animation: capIn .45s var(--ease); display: block; }
+    @keyframes capIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--pink); width: 0; transition: width .6s var(--ease); }
+    .btns { display: flex; gap: 12px; flex-shrink: 0; }
+    .next, .btn2 { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; border-radius: 8px; padding: 12px 30px; cursor: pointer; }
+    .next { background: var(--pink); color: #fff; border: 3px solid var(--pink); }
+    .next:disabled { background: #c3c6d0; border-color: #c3c6d0; cursor: default; }
+    .btn2 { background: #fff; color: var(--navy); border: 3px solid var(--navy); }
+    .btn2:hover { background: var(--blank); }
+    button:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+    .next:focus-visible { outline-color: var(--navy); }
+    .pop-in { animation: capIn .45s var(--ease); }
+    @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+
+    /* svg text */
+    svg { display: block; }
+    .vis { overflow: hidden; }
+    .halo { paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+    .num { font-family: var(--body); font-size: 19px; font-weight: 800; fill: var(--navy); }
+    .numl { font-family: var(--body); font-size: 25px; font-weight: 800; fill: var(--navy); }
+    .lb { font-family: var(--cond); font-size: 19px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; fill: var(--navy); }
+    .lbg { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; fill: var(--mid-grey); }
+    .lg { font-family: var(--body); font-size: 17px; font-weight: 600; fill: var(--navy); }
+    .tiny { font-family: var(--cond); font-size: 16px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; fill: var(--navy); }
+    .bd { font-family: var(--cond); font-size: 20px; font-weight: 900; }
+    .ax { font-family: var(--body); font-size: 15px; font-weight: 700; fill: var(--mid-grey); }
+
+    /* home */
+    .decks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; height: 100%; align-items: center; padding-right: 12px; }
+    .deck { position: relative; height: 440px; background: none; border: none; padding: 0; cursor: pointer; font-family: inherit; color: var(--navy); text-align: left; }
+    .deck::before, .deck::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--navy); border-radius: 14px; transition: transform .35s var(--ease); }
+    .deck::before { transform: translate(12px, 12px); background: var(--navy); }
+    .deck::after { transform: translate(6px, 6px); background: #fff; }
+    .dface { position: absolute; inset: 0; z-index: 1; border: 3px solid var(--navy); border-radius: 14px; background: #fff; padding: 20px 26px 18px; display: flex; flex-direction: column; transition: transform .35s var(--ease), border-color .2s; }
+    .deck:hover .dface, .deck:focus-visible .dface { transform: translate(-4px, -10px) rotate(-1.5deg); border-color: var(--pink); }
+    .deck:hover::after { transform: translate(9px, 4px) rotate(1.5deg); }
+    .deck:focus-visible { outline: none; }
+    .dface svg { width: 100%; height: 176px; }
+    .dcode { font-family: var(--cond); font-size: 46px; font-weight: 900; color: var(--pink); line-height: .95; margin-top: auto; text-transform: uppercase; }
+    .dname { font-size: 20px; font-weight: 600; line-height: 1.25; margin-top: 8px; min-height: 50px; }
+    .dmeta { gap: 8px; display: flex; justify-content: space-between; border-top: 3px solid var(--navy); margin-top: 14px; padding-top: 10px; font-family: var(--cond); font-size: 19px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--mid-grey); }
+    .dmeta span { white-space: nowrap; }
+
+    /* deck screen */
+    .dscreen { display: grid; grid-template-columns: 340px 1fr; gap: 48px; height: 100%; align-items: center; }
+    .dscreen .deck { height: 440px; cursor: default; }
+    .dscreen .deck:hover .dface { transform: none; border-color: var(--navy); }
+    .dscreen .deck:hover::after { transform: translate(6px, 6px); }
+    .dstate { font-size: 20px; font-weight: 600; line-height: 1.3; margin-top: 10px; }
+    .sccol { display: flex; flex-direction: column; min-height: 0; }
+    .sch { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); margin-bottom: 14px; display: flex; justify-content: space-between; }
+    .sch button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--navy); background: none; border: none; cursor: pointer; padding: 0; }
+    .sclist { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; padding: 2px 8px 4px 2px; }
+    .scrow { display: grid; grid-template-columns: 30px 62px 1fr auto auto; align-items: center; gap: 14px; border: 3px solid var(--navy); border-radius: 8px; padding: 10px 16px; background: #fff; font-family: inherit;
+        font-size: 20px; font-weight: 600; color: var(--navy); text-align: left; cursor: pointer; line-height: 1.25; min-height: 88px; transition: opacity .2s, background-color .2s; }
+    .scrow:hover { background: #f6f7fb; }
+    .scrow .box { width: 30px; height: 30px; border: 3px solid var(--navy); border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: background-color .2s, border-color .2s; }
+    .scrow .box svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+    .scrow.on .box { background: var(--pink); border-color: var(--pink); }
+    .scrow.on .box svg { opacity: 1; }
+    .scrow:not(.on) { opacity: .5; border-style: dashed; }
+    .scrow .code { font-family: var(--cond); font-size: 27px; font-weight: 900; }
+    .scrow .n { font-family: var(--cond); font-size: 18px; font-weight: 800; color: var(--mid-grey); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+
+    /* play */
+    .play { display: grid; grid-template-columns: 612px 1fr; gap: 32px; height: 100%; align-items: center; }
+    .cwrap { position: relative; width: 584px; height: 470px; perspective: 1800px; }
+    .stk { position: absolute; inset: 0; border-radius: 14px; background: var(--navy); border: 3px solid var(--navy); transition: transform .4s var(--ease), opacity .3s; }
+    .stk::after { content: ''; position: absolute; inset: 8px; border: 2px solid rgba(234,0,138,.5); border-radius: 8px; }
+    .card { position: absolute; inset: 0; transform-style: preserve-3d; z-index: 5; }
+    .face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; border: 3px solid var(--navy); border-radius: 14px; background: #fff; overflow: hidden; display: flex; flex-direction: column; }
+    .face.back { transform: rotateY(180deg); }
+    .front { padding: 22px 28px 20px; }
+    .fmeta { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+    .sctag { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--navy); border-radius: 6px; padding: 5px 12px 4px; line-height: 1; }
+    .tchip { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--pink); border: 3px solid var(--pink); border-radius: 6px; padding: 2px 10px 1px; white-space: nowrap; }
+    .lgc { margin-left: auto; font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mid-grey); white-space: nowrap; }
+    .fq { font-size: 25px; font-weight: 700; line-height: 1.25; margin-top: 14px; position: relative; z-index: 1; }
+    .front.t .fq { font-size: 33px; font-weight: 800; line-height: 1.2; margin: auto 0; padding-bottom: 18px; }
+    .front.t.hasf .fq { font-size: 30px; padding-bottom: 0; margin-bottom: 24px; }
+    .front.hasf .ghost { display: none; }
+    .front.hasf .rows { gap: 6px; }
+    .front.hasf .rows .slot { min-height: 49px; }
+    .front.hasf .bin .sub { display: none; }
+    .front.t .fml { margin: 0 0 auto; }
+    .ghost { position: absolute; right: 16px; bottom: -40px; font-family: var(--cond); font-weight: 900; font-size: 210px; color: var(--blank); line-height: 1; pointer-events: none; }
+    .fvis { flex: 1; min-height: 0; margin-top: 10px; display: flex; align-items: center; justify-content: center; position: relative; }
+    .fvis svg { width: 100%; height: 100%; }
+
+    /* formula strip */
+    .fml { position: relative; z-index: 1; display: flex; align-items: center; gap: 20px; margin-top: 12px; padding: 7px 16px; background: var(--blank); border-left: 6px solid var(--pink); border-radius: 0 6px 6px 0; }
+    .fml + .fml { margin-top: 6px; }
+    .mth { font-family: var(--math); font-size: 25px; font-weight: 700; display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
+    .frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.08; font-size: 22px; }
+    .frac i { font-style: normal; padding: 0 7px; }
+    .frac i:first-child { border-bottom: 3px solid var(--navy); }
+    .fml small { font-size: 16px; font-weight: 600; line-height: 1.3; }
+
+    .pat { background: var(--navy); border-color: var(--navy); }
+    .pat svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .pcode { position: absolute; left: 30px; top: 22px; width: 330px; font-family: var(--cond); font-size: 60px; font-weight: 900; color: #fff; line-height: .95; text-transform: uppercase; }
+    .bhead { display: flex; align-items: center; gap: 12px; padding: 14px 26px; color: #fff; font-family: var(--cond); font-size: 40px; font-weight: 900; text-transform: uppercase; letter-spacing: .02em; line-height: 1; }
+    .bhead.ok { background: var(--pink); }
+    .bhead.no { background: var(--navy); }
+    .bhead svg { width: 36px; height: 36px; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .bsc { margin-left: auto; font-size: 22px; letter-spacing: .08em; opacity: .85; }
+    .bbody { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px 28px 18px; position: relative; z-index: 1; }
+    .alab { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--mid-grey); }
+    .ans { font-size: 26px; font-weight: 800; line-height: 1.2; margin-top: 4px; }
+    .bhead.ok ~ .bbody .ans { color: var(--pink); }
+    .apic { height: 170px; margin-top: 6px; }
+    .apic svg { height: 100%; width: auto; }
+    .exp { font-size: 20px; font-weight: 500; line-height: 1.36; margin: 10px 0 0; }
+    .bbody.nov .exp { font-size: 24px; }
+    .bbody.nov .ans { font-size: 31px; }
+    .back .ghost { z-index: 0; }
+    .bvis { flex: 1; min-height: 0; margin-top: 10px; display: flex; justify-content: center; }
+    .bvis svg { width: 100%; height: 100%; }
+
+    /* options */
+    .opts { display: flex; flex-direction: column; gap: 12px; justify-content: center; height: 100%; }
+    .opt { display: flex; align-items: center; gap: 16px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 12px 18px; min-height: 96px;
+        font-family: inherit; font-size: 22px; font-weight: 600; color: var(--navy); text-align: left; line-height: 1.25; cursor: pointer;
+        transition: background-color .2s, border-color .2s, color .2s, opacity .25s, box-shadow .2s; position: relative; }
+    .opt.short { font-size: 28px; font-weight: 700; }
+    .l { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 24px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; transition: background-color .2s, color .2s; }
+    .l svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .l svg path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .35s .12s var(--ease) forwards; }
+    .opt:hover:not(:disabled), .pcard:hover:not(:disabled) { background: #f6f7fb; }
+    .opt:disabled, .pcard:disabled { cursor: default; }
+    .opt.right, .opt.right:hover { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .opt.right .l { background: #fff; color: var(--pink); }
+    .wrong { border-style: dashed !important; opacity: .5; animation: shake .4s; }
+    .reveal { border-color: var(--pink) !important; box-shadow: 0 0 0 5px rgba(234,0,138,.18); }
+    .reveal .l { background: var(--pink); }
+    .dim { opacity: .3; }
+    .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .pcard { position: relative; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 12px 8px 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; height: 214px;
+        font-family: inherit; color: var(--navy); transition: background-color .2s, border-color .2s, opacity .25s, box-shadow .2s; }
+    .pcard .l { position: absolute; left: 10px; top: 10px; width: 36px; height: 36px; font-size: 22px; }
+    .pcard svg.vis { width: 100%; height: 170px; }
+    .pcard.right, .pcard.right:hover { border-color: var(--pink); background: #fff; box-shadow: 0 0 0 6px rgba(234,0,138,.22); }
+    .pcard.right .l { background: var(--pink); color: #fff; }
+
+    /* interactive cards */
+    .replay { position: absolute; right: 0; top: 0; display: flex; align-items: center; gap: 6px; font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        background: #fff; color: var(--navy); border: 3px solid var(--navy); border-radius: 6px; padding: 4px 11px 3px 8px; cursor: pointer; }
+    .fvis .replay svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .replay:hover { background: var(--blank); }
+    .tile { display: inline-flex; align-items: center; gap: 10px; font-family: inherit; font-size: 21px; font-weight: 700; color: var(--navy); background: #fff; border: 3px solid var(--navy); border-radius: 8px; padding: 8px 14px;
+        line-height: 1.2; cursor: grab; touch-action: none; position: relative; z-index: 2; box-shadow: 0 4px 0 #c3c6d0; transition: box-shadow .2s, border-color .2s, background-color .2s; }
+    .tile:hover { background: #f6f7fb; }
+    .tile.sel { border-color: var(--pink); box-shadow: 0 0 0 4px rgba(234,0,138,.22); }
+    .tile.drag { cursor: grabbing; z-index: 40; box-shadow: 0 14px 30px rgba(27,31,69,.25); border-color: var(--pink); }
+    .tile.right { background: var(--pink); color: #fff; border-color: var(--pink); box-shadow: none; }
+    .tile.wrong { border-style: dashed; background: var(--tint); box-shadow: none; animation: shake .4s; }
+    .tile:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+    .optcol { position: relative; }
+    .pool { display: flex; flex-wrap: wrap; gap: 14px; align-content: center; justify-content: center; background: var(--blank); border-radius: 12px; padding: 18px; height: 100%; }
+    .pool1 { display: grid; grid-template-columns: 1fr; align-content: center; gap: 14px; }
+    .pool1 .tile { min-height: 60px; font-size: 22px; }
+    .pool2 { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 16px; }
+    .pool2 .stile { min-height: 78px; justify-content: center; text-align: center; font-size: 20px; }
+    .mtile { padding: 6px; }
+    .pool .mtile { justify-content: center; }
+    .mtile svg { width: 168px; height: 132px; display: block; }
+    .mtile.right { background: #fff; box-shadow: 0 0 0 5px rgba(234,0,138,.22); }
+    .wtile { font-size: 26px; padding: 10px 24px; white-space: nowrap; }
+    .kz { flex-direction: column; align-items: stretch; justify-content: center; gap: 12px; }
+    .ordtop { display: flex; align-items: center; gap: 10px; font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mid-grey); white-space: nowrap; }
+    .ordtop i { flex: 1; height: 3px; background: linear-gradient(90deg, var(--light-grey), var(--pink)); }
+    .ogrid { display: grid; gap: 10px; }
+    .slot { position: relative; border: 3px dashed #c3c6d0; border-radius: 10px; min-height: 130px; display: flex; align-items: center; justify-content: center; padding: 22px 4px 6px; transition: border-color .2s, background-color .2s, box-shadow .2s; }
+    .slot > b { position: absolute; left: 8px; top: 3px; font-family: var(--cond); font-size: 16px; font-weight: 900; color: var(--mid-grey); letter-spacing: .04em; }
+    .slot .sb { display: flex; justify-content: center; width: 100%; }
+    .slot:has(.tile) { border-style: solid; border-color: var(--light-grey); }
+    .slot .tile { box-shadow: none; }
+    .slot .mtile { padding: 2px; }
+    .slot .mtile svg { width: 98px; height: 77px; }
+    .ogrid.rows { gap: 8px; }
+    .rows .slot { min-height: 56px; padding: 3px 4px 3px 104px; justify-content: stretch; }
+    .rows .slot > b { left: 14px; top: 50%; transform: translateY(-50%); font-size: 23px; color: var(--navy); text-transform: uppercase; }
+    .rows.nums .slot { padding-left: 50px; }
+    .rows .slot .sb { justify-content: stretch; }
+    .rows .slot .tile { width: 100%; font-size: 19px; padding: 6px 12px; }
+    .bins { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: 100%; }
+    .bin { border: 3px solid var(--navy); border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; transition: box-shadow .2s; }
+    .bin h3 { margin: 0; padding: 6px 14px 5px; font-family: var(--cond); font-size: 24px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--navy); }
+    .bin.pk { border-color: var(--pink); }
+    .bin.pk h3 { background: var(--pink); }
+    .bin .sub { font-size: 16px; font-weight: 600; color: var(--mid-grey); padding: 5px 14px 0; }
+    .bin .area { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding: 8px; }
+    .bin .area .tile { flex-shrink: 0; }
+    .bin .stile { font-size: 17px; padding: 4px 8px; box-shadow: none; justify-content: center; text-align: center; }
+    .bin.hover, .bin.armed { box-shadow: 0 0 0 5px rgba(234,0,138,.18); cursor: pointer; }
+    .ctext { font-size: 24px; font-weight: 600; line-height: 2.05; margin: 0; }
+    .blank { display: inline-flex; vertical-align: middle; min-width: 112px; height: 46px; border: 3px dashed #c3c6d0; border-radius: 8px; margin: 0 3px; align-items: center; justify-content: center; transition: border-color .2s, background-color .2s; }
+    .blank:has(.tile) { border-color: transparent; min-width: 0; }
+    .blank .bb { display: flex; }
+    .blank .tile { box-shadow: none; font-size: 22px; padding: 4px 12px; }
+    .blank.hover, .slot.hover { border-color: var(--pink); background: rgba(234,0,138,.06); }
+    .hsw { height: 100%; border: 3px solid var(--navy); border-radius: 14px; background: #fff; overflow: hidden; display: flex; }
+    .hsw svg { width: 100%; height: 100%; }
+    .dialw { flex-direction: column; }
+    .dialw > svg { flex: 1; min-height: 0; cursor: grab; touch-action: none; }
+    .dialw.grab > svg { cursor: grabbing; }
+    .dialw.done > svg { cursor: default; }
+    .spbtns { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px 14px; font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--mid-grey); text-align: center; }
+    .spbtns b { color: var(--navy); font-family: var(--body); font-size: 24px; letter-spacing: 0; text-transform: none; margin-left: 4px; }
+    .sbtn { width: 78px; height: 56px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; color: var(--navy); cursor: pointer; display: flex; align-items: center; justify-content: center; touch-action: none; }
+    .hsw .sbtn svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+    .sbtn:hover { background: var(--blank); }
+    .sbtn:active { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .dialw.done .sbtn { opacity: .35; pointer-events: none; }
+    .hs { cursor: pointer; }
+    .hs .hok, .hs .hno { display: none; }
+    .hs:hover .hdot { fill: var(--tint); }
+    .hs:focus { outline: none; }
+    .hs:focus-visible .hdot { stroke: var(--pink); }
+    .hsv.done .hpl { display: none; }
+    .hsv.done .hs { cursor: default; }
+    .hs.good .hdot { fill: var(--pink); stroke: #fff; }
+    .hs.good .hok, .hs.bad .hno { display: block; }
+    .hs.good .hlt, .hs.bad .hlt { display: none; }
+    .hs.bad .hdot { stroke-dasharray: 5 4; }
+    .hs.off { opacity: .3; }
+    .actext { font-size: 20px; line-height: 1.42; margin: 6px 0 0; font-weight: 600; }
+    .actext b { color: var(--pink); }
+    .roomy .actext { font-size: 23px; line-height: 1.45; }
+    .roomy .exp { font-size: 22px; margin-top: 14px; }
+    .arow { display: flex; gap: 10px; margin-top: 8px; }
+    .arow .ai { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-weight: 700; flex: 1; }
+    .arow svg { width: 124px; height: 97px; }
+
+    /* buckles (shared with the other checking for understanding pages) */
+    .bcount { display: flex; align-items: center; gap: 8px; }
+    .counter-icon { width: 34px; height: 34px; display: block; }
+    .bcount .num { font-family: var(--cond); font-size: 34px; font-weight: 900; line-height: 1; }
+    .bcount .lbl { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+    .award { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.8); opacity: 0; pointer-events: none; z-index: 30;
+        background: #fff; border: 3px solid var(--pink); border-radius: 12px; padding: 24px 40px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+        box-shadow: 0 20px 50px rgba(27,31,69,.25); transition: opacity .3s, transform .35s var(--ease); }
+    .award.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .award.hide { opacity: 0; transform: translate(-50%, -60%) scale(.95); }
+    .award-img { width: 140px; height: auto; }
+    .award-text { font-family: var(--cond); font-size: 40px; font-weight: 900; color: var(--pink); text-transform: uppercase; letter-spacing: .04em; }
+    .confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 29; }
+    .bkmeta { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-family: var(--cond); font-size: 19px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--navy); }
+    .bkmeta img { width: 22px; height: 22px; }
+    .bkmeta span { color: var(--mid-grey); }
+    .scrow .bk { display: flex; align-items: center; gap: 4px; font-family: var(--cond); font-size: 18px; font-weight: 800; color: var(--navy); white-space: nowrap; }
+    .scrow .bk img { width: 20px; height: 20px; }
+    .bkchip { display: inline-flex; align-items: center; gap: 4px; font-family: var(--cond); font-size: 16px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--navy); }
+    .bkchip img { width: 20px; height: 20px; }
+    .rbk { display: flex; align-items: center; justify-content: center; gap: 10px; margin: -4px 0 10px; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .rbk img { width: 34px; height: 34px; }
+    .rbk b { color: var(--pink); font-size: 30px; }
+    .rbk span { color: var(--mid-grey); font-size: 18px; letter-spacing: .1em; }
+    .devcheck { position: absolute; left: 64px; top: 6px; z-index: 50; font-family: var(--cond); font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+        background: var(--navy); color: #fff; border: none; border-radius: 0 0 6px 6px; padding: 3px 10px; cursor: pointer; }
+    .devcheck.bad { background: var(--pink); }
+    /* piles */
+    .piles { display: flex; gap: 16px; }
+    .pile { white-space: nowrap; display: flex; align-items: center; gap: 8px; font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mid-grey); }
+    .pile i { width: 19px; height: 25px; border-radius: 3px; border: 3px solid var(--pink); background: var(--pink); display: block; }
+    .pile.rv i { background: #fff; border: 3px dashed var(--navy); }
+    .pile b { font-size: 26px; color: var(--navy); min-width: 16px; display: inline-block; }
+    .divv { width: 3px; height: 26px; background: var(--light-grey); }
+
+    /* fx */
+    .pt { position: absolute; pointer-events: none; z-index: 60; }
+    .plus { white-space: nowrap; position: absolute; z-index: 61; font-family: var(--cond); font-size: 40px; font-weight: 900; color: var(--pink); pointer-events: none; line-height: 1; }
+    .shock { position: absolute; z-index: 59; border: 4px solid var(--pink); border-radius: 50%; pointer-events: none; }
+
+    /* results */
+    .res { display: grid; grid-template-columns: 300px 1fr; gap: 44px; height: 100%; }
+    .rleft { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; }
+    .ringw { position: relative; width: 180px; height: 180px; align-self: center; }
+    .ringw svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .rnum { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--cond); font-weight: 900; white-space: nowrap; }
+    .rnum b { font-size: 64px; color: var(--pink); line-height: 1; }
+    .rnum span { font-size: 26px; color: var(--mid-grey); margin-left: 8px; align-self: flex-end; margin-bottom: 62px; }
+    .rlab { text-align: center; font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); margin: 0 0 12px; }
+    .rleft .next, .rleft .btn2 { font-size: 20px; padding: 10px 12px; white-space: nowrap; letter-spacing: .04em; }
+    .rright { display: flex; flex-direction: column; min-height: 0; }
+    .rhead { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--mid-grey); border-bottom: 4px solid var(--navy); padding-bottom: 6px; display: flex; justify-content: space-between; }
+    .rhead i { --rs: 1; font-style: normal; display: flex; gap: 14px; align-items: center; }
+    .rhead i .chip { letter-spacing: 0; text-transform: none; font-family: var(--body); }
+    .rlist { --rs: 1; overflow-y: auto; flex: 1; padding-right: 8px; display: grid; grid-template-columns: 1fr; column-gap: 28px; align-content: start; }
+    .rlist.two { grid-template-columns: 1fr 1fr; }
+    .rblock { padding: calc(var(--rs) * 9px) 0; border-bottom: 2px solid var(--light-grey); min-width: 0; }
+    .rlist.two .rblock { padding: 6px 0; }
+    .rlist.two .chips { gap: 4px; margin-top: 5px; }
+    .rbh { display: flex; align-items: center; gap: 10px; }
+    .rsc { font-family: var(--cond); font-size: calc(var(--rs) * 22px); font-weight: 900; letter-spacing: .04em; border: 3px solid var(--navy); border-radius: 6px; padding: 1px 9px 0; line-height: 1.2; }
+    .rbh b { margin-left: auto; font-family: var(--cond); font-size: calc(var(--rs) * 24px); font-weight: 900; }
+    .rtx { font-size: calc(var(--rs) * 17px); font-weight: 600; line-height: 1.28; margin-top: calc(var(--rs) * 6px); }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: calc(var(--rs) * 7px); }
+    .chip { font-size: calc(var(--rs) * 14.5px); font-weight: 700; padding: 2px 9px 2px 6px; border-radius: 5px; display: inline-flex; gap: 5px; align-items: center; line-height: 1.2; }
+    .chip svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .chip.y { background: var(--pink); color: #fff; border: 2px solid var(--pink); }
+    .chip.n { border: 2px dashed var(--navy); color: var(--navy); background: #fff; }
+    .chip.dot { padding: 2px 4px; }
+    .tag { display: inline-block; font-family: var(--cond); font-size: calc(var(--rs) * 16px); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px 1px; border-radius: 5px; }
+    .tag.sec { background: var(--pink); color: #fff; }
+    .tag.near { border: 2px solid var(--pink); color: var(--pink); }
+    .tag.rev { background: var(--navy); color: #fff; }
+    .rlist::-webkit-scrollbar, .sclist::-webkit-scrollbar { width: 8px; }
+    .rlist::-webkit-scrollbar-thumb, .sclist::-webkit-scrollbar-thumb { background: var(--navy); border-radius: 4px; }
+    .rlist::-webkit-scrollbar-track, .sclist::-webkit-scrollbar-track { background: var(--blank); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+    <div class="top">
+        <h1 class="sheet-title">Snap Decisions <span>revision</span></h1>
+        <div class="topr"><div class="counter" id="counter"></div>
+            <div class="bcount" title="Buckles earned">
+                <img src="buckle.svg" alt="" class="counter-icon" onerror="this.style.visibility='hidden'">
+                <div class="num" id="buckleCount">0</div>
+                <div class="lbl">Buckles</div>
+            </div>
+            <button class="snd" id="snd" aria-label="Turn sound on"></button></div>
+    </div>
+    <div class="content" id="content"></div>
+    <div class="caption"><div class="txt" id="cap"></div><div class="btns" id="btns"></div></div>
+    <div class="progress" id="progress"></div>
+</div>
+
+<div class="award" id="award" role="status" aria-live="polite">
+    <img src="penguin-with-buckle.svg" alt="" class="award-img" onerror="this.style.display='none'">
+    <div class="award-text" id="awardText">+1 Buckle!</div>
+</div>
+
+<script>
+/* =====================================================================================
+   SNAP DECISIONS REVISION: MAINTENANCE GUIDE
+
+   1. BUCKLES (shared reward system)
+      - Buckles are stored in localStorage under 'buckles-shared', the same record used by
+        the other checking for understanding pages. Each entry is 'PAGE_ID:card-id': 1.
+      - One buckle per card, awarded the first time the card is answered correctly.
+      - PAGE_ID must never change. Changing it would orphan every buckle already earned.
+
+   2. CARD IDS (permanent)
+      - The first argument of C() is the card's buckle ID, for instance 'sc5-slice-it'.
+      - Labels, questions, options and visuals can all be edited without affecting buckles.
+      - Adding a card: write a new C('new-id', ...) and add 'new-id' to RELEASED_IDS.
+      - Deleting a card: remove the C(...) entry and add its ID to RETIRED_IDS. Leave it in
+        RELEASED_IDS. Never reuse a retired ID.
+      - If an ID has to change, add 'old-id': 'new-id' to ID_ALIASES.
+
+   3. DATA CHECK
+      - validateCards() runs on every load. Problems show as a small strip at the top left of
+        the page (pink: fix before publishing, navy: reminder) and in the browser console.
+
+   4. CARD TYPES (opts[0] is correct unless ans is given)
+      Multiple choice:  C(id, sc, label, question, [4 options], explanation, { vis?, f?, calc?, ordered?, ans?, backVis? })
+      Pick the picture: as above with { pic: true } and 4 SVG strings as options
+      Predict:          as multiple choice with { scene, vis } (scene is a key in SCENE)
+      Put in order:     { kind: 'order', seq, tile: key => html, cols, slotLab?, ordTop?, instr, ansHTML }
+      Match:            as order with { match: true, cols: 1, slotLab: [...names] }
+      Sort:             { kind: 'sort', bins: [[title, hint], [title, hint]], items: [[text, 0 or 1], ...], instr, ansHTML }
+      Fill the gaps:    { kind: 'cloze', text: 'Use [] for each gap', answers, bank, instr, ansHTML }
+      Tap the diagram:  { kind: 'hotspot', hs: { w, h, base, spots: [[x, y, letter?], ...] }, correct: [indexes], instr, ansHTML }
+      Adjust the model: { kind: 'dial', chip, min, max, step, start, target, tol, draw(v, done), fromX(x), read(v), instr, ansHTML }
+      Formulas:         f: ['stress'], ['strain'] or ['weight', 'stress'] shows them on the card. Students are
+                        not expected to memorise formulas, so every calculation card shows the one it needs.
+
+   5. HOUSE STYLE
+      - Navy #1b1f45 and pink #ea008a, Barlow / Helvetica, 1280 x 720 stage.
+      - Australian English in all student-facing text. No em dashes.
+      - Animations always play at full speed on every device.
+      - Everything that can be dragged can also be clicked, for trackpads and touchscreens.
+   ===================================================================================== */
+const FILE_VERSION = '1.0';
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), content = $('#content'), cap = $('#cap'), btns = $('#btns'), counter = $('#counter'), progress = $('#progress'), sndBtn = $('#snd');
+const NV = '#1b1f45', PK = '#ea008a', LT = '#f0f3f6';
+const FR = '#a9accb', TP = '#dfe1ec', SD = '#7c80ad', DK = '#4c5186', PT = '#f7bfe0';
+
+/* =========================================================
+   DRAWING HELPERS
+   ========================================================= */
+const f1 = v => (+v).toFixed(1);
+const tx = (x, y, s, o = {}) => `<text class="${o.c || 'lb'}${o.halo ? ' halo' : ''}" x="${f1(x)}" y="${f1(y)}" text-anchor="${o.a || 'middle'}"${o.fill ? ` style="fill:${o.fill}"` : ''}>${s}</text>`;
+const V = (w, h, inner, cls = '') => `<svg class="vis ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;
+const rect = (x, y, w, h, fill, o = '') => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" ${o}/>`;
+const line = (x1, y1, x2, y2, c = NV, w = 2, o = '') => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${c}" stroke-width="${w}" ${o}/>`;
+const pgon = (pts, fill, o = '') => `<polygon points="${pts.map(p => p.map(f1).join(',')).join(' ')}" fill="${fill}" ${o}/>`;
+const badge = (x, y, s, o = {}) => rect(x - 15, y - 15, 30, 30, o.bg || NV, 'rx="4"') + tx(x, y + 7, s, { c: 'bd', fill: '#fff' });
+function arr(x1, y1, x2, y2, c = NV, sw = 4, hl = 14, hw = 8) {
+    const a = Math.atan2(y2 - y1, x2 - x1), ux = Math.cos(a), uy = Math.sin(a), bx = x2 - ux * hl, by = y2 - uy * hl;
+    return line(x1, y1, bx, by, c, sw, 'stroke-linecap="butt"') + pgon([[x2, y2], [bx - uy * hw, by + ux * hw], [bx + uy * hw, by - ux * hw]], c);
+}
+/* block arrow starting at (x, y) and pointing along angle a (degrees) */
+function fat(x, y, len, a = 0, o = {}) {
+    const k = o.k || 1, h = 18 * k, b = 8 * k, hl = 22 * k;
+    return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${a})">${pgon([[0, -b], [len - hl, -b], [len - hl, -h], [len, 0], [len - hl, h], [len - hl, b], [0, b]], o.c || NV)}</g>`;
+}
+/* dimension line with an arrowhead at each end */
+function dim(x1, y1, x2, y2, c = NV) {
+    const L = Math.hypot(x2 - x1, y2 - y1), h = Math.min(9, L * .34), w = h * .5;
+    const a = Math.atan2(y2 - y1, x2 - x1), ux = Math.cos(a), uy = Math.sin(a);
+    const head = (x, y, s) => pgon([[x, y], [x + s * ux * h - uy * w, y + s * uy * h + ux * w], [x + s * ux * h + uy * w, y + s * uy * h - ux * w]], c);
+    return line(x1 + ux * h * .8, y1 + uy * h * .8, x2 - ux * h * .8, y2 - uy * h * .8, c, 2) + head(x1, y1, 1) + head(x2, y2, -1);
+}
+const dimH = (x1, x2, y, t, o = {}) => dim(x1, y, x2, y, o.c || NV) + tx(o.tx ?? (x1 + x2) / 2, y + (o.below ? 23 : -9), t, { c: 'num', fill: o.c, halo: true, a: o.a });
+/* solid bar drawn in 3D. The end face is on the right. */
+function bar3(x, y, L, h, d, o = {}) {
+    const dx = d, dy = -d * .75;
+    return pgon([[x, y], [x + L, y], [x + L + dx, y + dy], [x + dx, y + dy]], o.t || TP) + pgon([[x + L, y], [x + L + dx, y + dy], [x + L + dx, y + h + dy], [x + L, y + h]], o.s || SD) + rect(x, y, L, h, o.f || FR);
+}
+/* strip held in a clamp, stretched by dw. L and dL are the labels. */
+function strip(x, y, w, dw, h, o = {}) {
+    let s = bar3(x, y, w + dw, h, 12, { f: o.f });
+    const n = o.div || 8;
+    for (let i = 1; i < n; i++) s += line(x + (w + dw) * i / n, y, x + (w + dw) * i / n, y + h, '#fff', 1.6);
+    s += rect(x - 15, y - 16, 15, h + 28, NV);
+    if (dw > 0 && !o.noDash) s += line(x + w, y - 30, x + w, y + h + 12, NV, 2, 'stroke-dasharray="5 4"');
+    if (o.L) s += dimH(x, x + w, y - 24, o.L);
+    if (o.dL) s += dimH(x + w, x + w + dw, y - 24, o.dL, { c: PK, a: 'start', tx: x + w - 2 }) + line(x + w + dw, y - 30, x + w + dw, y - 6, PK, 2);
+    if (o.pull !== false) s += fat(x + w + dw + 18, y + h / 2 - 3, 48);
+    if (o.name) s += tx(x - 26, y + h / 2 + 7, o.name, { a: 'end' });
+    return s;
+}
+
+/* ---------- force-distance graphs ----------
+   m = { p: highest force (0 to 1), d: distance at the break (0 to 1), k: 'b' brittle or 'd' ductile } */
+function fAt(m, x) {
+    if (m.k === 'b') return m.p * Math.sin(Math.PI / 2 * .86 * x / m.d) / Math.sin(Math.PI / 2 * .86);
+    const r = m.r || Math.min(.26, m.d * .42), droop = m.droop ?? .07;
+    return x < r ? m.p * Math.pow(Math.sin(Math.PI / 2 * x / r), .85) : m.p * (1 - droop * Math.pow((x - r) / (m.d - r), 2));
+}
+const areaOf = m => { let a = 0; for (let i = 0; i < 400; i++) a += fAt(m, m.d * (i + .5) / 400) * m.d / 400; return a; };
+function curvePts(m, x, y, w, h, upto = 1) {
+    const P = []; for (let i = 0; i <= 80; i++) { const u = m.d * upto * i / 80; P.push([x + u * w, y + h - fAt(m, u) * h]); } return P;
+}
+const pathOf = P => P.map((p, i) => (i ? 'L' : 'M') + f1(p[0]) + ' ' + f1(p[1])).join('');
+const xMark = (x, y, k = 8, c = NV) => line(x - k, y - k, x + k, y + k, c, 4, 'stroke-linecap="round"') + line(x + k, y - k, x - k, y + k, c, 4, 'stroke-linecap="round"');
+function axes(x, y, w, h, o = {}) {
+    let s = arr(x, y + h + 1, x, y - 12, '#686c87', 3, 11, 7) + arr(x - 1.5, y + h, x + w + 12, y + h, '#686c87', 3, 11, 7);
+    if (!o.bare) s += tx(x - 2, y - 20, 'Force', { c: 'ax', a: 'start' }) + tx(x + w + 12, y + h + 20, 'Distance', { c: 'ax', a: 'end' });
+    return s;
+}
+function curve(m, x, y, w, h, o = {}) {
+    const P = curvePts(m, x, y, w, h, o.upto), c = o.c || PK, e = P[P.length - 1];
+    return (o.fill === false ? '' : pgon([[x, y + h], ...P, [e[0], y + h]], o.fill || PT)) + `<path d="${pathOf(P)}" fill="none" stroke="${c}" stroke-width="${o.sw || 4.5}" stroke-linejoin="round" stroke-linecap="round"/>` + (o.noX ? '' : xMark(e[0], e[1], o.xk || 8, o.xc || NV));
+}
+const graph = (m, x, y, w, h, o = {}) => curve(m, x, y, w, h, o) + axes(x, y, w, h, o);
+const gPic = m => V(220, 160, graph(m, 58, 34, 142, 96));
+const gTile = (m, n) => `<svg viewBox="0 0 168 132">${curve(m, 20, 20, 130, 92, { xk: 6, sw: 4 })}${axes(20, 20, 130, 92, { bare: true })}${n ? tx(148, 26, n, { c: 'bd', fill: NV }) : ''}</svg>`;
+const two = (a, b, o = {}) => {
+    const B = [[a, 30, 'A'], [b, 300, 'B']]; let s = '';
+    B.forEach(([m, x, n]) => { s += graph(m, x, 48, 196, 140) + badge(x + 196, 36, n); });
+    if (o.same === 'force') { const y = 48 + 140 - a.p * 140; s += line(30, y, 508, y, NV, 2, 'stroke-dasharray="6 5"'); }
+    return V(540, 222, s);
+};
+const M = {
+    tallThin: { p: .92, d: .2, k: 'b' }, lowLong: { p: .3, d: .95, k: 'd', droop: -.05 }, midMid: { p: .68, d: .74, k: 'd' }, small: { p: .34, d: .17, k: 'b' }
+};
+const OV = [{ p: .9, d: .24, k: 'b', n: 'A' }, { p: .66, d: .56, k: 'd', n: 'B' }, { p: .36, d: .93, k: 'd', droop: .02, n: 'C' }];
+function overlay() {
+    let s = axes(50, 40, 440, 180); const cols = [NV, SD, PK];
+    OV.forEach((m, i) => { const P = curvePts(m, 50, 40, 440, 180), e = P[80]; s += curve(m, 50, 40, 440, 180, { fill: false, c: cols[i], xc: cols[i] }) + tx(e[0] + 22, e[1] + 6, m.n, { c: 'numl', fill: cols[i] }); });
+    return V(540, 250, s);
+}
+const HG = { p: .82, d: .82, k: 'd', r: .5, droop: .12 };
+function labelGraph() {
+    const x = 44, y = 46, w = 430, h = 250;
+    let s = curve(HG, x, y, w, h) + axes(x, y, w, h);
+    const px = x + .5 * w, py = y + h - .82 * h, ex = x + .82 * w;
+    s += dim(px, py + 4, px, y + h - 2) + line(x, y + h + 4, x, y + h + 62, NV, 2, 'stroke-dasharray="5 4"') + line(ex, y + h + 4, ex, y + h + 62, NV, 2, 'stroke-dasharray="5 4"') + dim(x, y + h + 48, ex, y + h + 48);
+    return s;
+}
+
+/* ---------- everyday scenes (540 x 220) ---------- */
+const floor = (y, x1 = 20, x2 = 520) => line(x1, y, x2, y, NV, 4);
+function phoneScene() {
+    let s = floor(196);
+    s += `<g transform="translate(262 104) rotate(24)">${rect(-46, -84, 92, 168, PK, 'rx="17"')}${rect(-36, -74, 72, 148, NV, 'rx="8"')}${rect(-28, -58, 56, 112, FR, 'rx="3"')}${rect(-10, -68, 20, 4, SD, 'rx="2"')}</g>`;
+    [[206, 176, 176, 160], [196, 190, 158, 184]].forEach(p => s += line(...p, SD, 5, 'stroke-linecap="round"'));
+    [[318, 176, 350, 160], [326, 190, 366, 184]].forEach(p => s += line(...p, SD, 5, 'stroke-linecap="round"'));
+    [[352, 20, 352, 62], [380, 34, 380, 84], [408, 20, 408, 56]].forEach(p => s += line(...p, TP, 6, 'stroke-linecap="round"'));
+    return V(540, 220, s);
+}
+function chalkScene() {
+    let s = '';
+    s += `<g transform="translate(262 112) rotate(-7)">${pgon([[-170, -22], [-4, -22], [-16, -10], [-2, 0], [-14, 10], [-5, 22], [-170, 22]], FR)}${rect(-178, -22, 14, 44, SD, 'rx="6"')}</g>`;
+    s += `<g transform="translate(284 112) rotate(7)">${pgon([[170, -22], [6, -22], [-6, -10], [8, 0], [-4, 10], [5, 22], [170, 22]], FR)}${rect(164, -22, 14, 44, SD, 'rx="6"')}</g>`;
+    [[262, 64, 5], [280, 48, 7], [298, 66, 4], [272, 168, 5], [290, 178, 6]].forEach(([x, y, r]) => s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${PK}"/>`);
+    s += fat(110, 40, 46, 90) + fat(436, 40, 46, 90);
+    return V(540, 220, s);
+}
+function wireScene() {
+    let s = pgon([[20, 74], [196, 74], [232, 104], [232, 116], [196, 146], [20, 146]], FR) + rect(20, 74, 176, 14, TP);
+    s += rect(232, 105, 236, 10, PK);
+    s += pgon([[196, 36], [250, 36], [250, 104], [232, 104], [196, 74]], NV) + pgon([[196, 184], [250, 184], [250, 116], [232, 116], [196, 146]], NV);
+    s += fat(476, 110, 50) + tx(96, 176, 'Copper rod') + tx(360, 90, 'Long, thin wire', { fill: PK });
+    return V(540, 220, s);
+}
+function person(x, y, c = NV, k = 1) { return `<g transform="translate(${x} ${y}) scale(${k})" fill="${c}"><circle cx="0" cy="-49" r="8"/><path d="M-10 -38 h20 l-3 20 h-14z"/><rect x="-7" y="-19" width="6" height="19"/><rect x="1" y="-19" width="6" height="19"/></g>`; }
+function bridgeScene() {
+    let s = rect(44, 116, 452, 24, PK) + rect(44, 116, 452, 6, '#f56bbb');
+    s += rect(60, 140, 34, 62, SD) + rect(446, 140, 34, 62, SD) + rect(50, 140, 54, 10, DK) + rect(436, 140, 54, 10, DK);
+    s += line(116, 150, 424, 150, SD, 2.5, 'stroke-dasharray="6 5"') + floor(202);
+    [118, 152, 184, 222, 252, 290, 322, 358, 390, 424].forEach((x, i) => s += person(x, 116, [NV, DK, SD][i % 3], i % 2 ? 1 : 1.12));
+    return V(540, 220, s);
+}
+function liftScene() {
+    let s = rect(150, 8, 240, 14, DK) + rect(264, 22, 12, 10, NV) + line(270, 30, 270, 84, PK, 6);
+    s += pgon([[270, 78], [318, 98], [222, 98]], NV) + rect(196, 96, 148, 112, FR) + rect(196, 96, 148, 10, NV) + rect(196, 200, 148, 10, NV) + rect(196, 96, 7, 112, NV) + rect(337, 96, 7, 112, NV);
+    [226, 256, 286, 314].forEach((x, i) => s += person(x, 200, i % 2 ? DK : NV, 1.2));
+    s += fat(420, 180, 70, -90) + tx(284, 60, 'Thin steel cable', { a: 'start', fill: PK });
+    return V(540, 220, s);
+}
+
+/* ---------- cut block with square millimetres on the cut face ---------- */
+function cutBlock(nx, ny, o = {}) {
+    const x = 150, y = o.y || 130, cw = o.cw || 38, cd = o.cd || 26, dx = cd, dy = -cd * .8, W = nx * cw, H = 74;
+    const P = (i, j) => [x + i * cw + j * dx, y + j * dy];
+    let s = pgon([[x - 24, y + H], [x + W + 24, y + H], [x + W + 24 + ny * dx, y + H + ny * dy], [x - 24 + ny * dx, y + H + ny * dy]], TP) + pgon([[x + W + 24, y + H], [x + W + 24 + ny * dx, y + H + ny * dy], [x + W + 24 + ny * dx, y + H + 24 + ny * dy], [x + W + 24, y + H + 24]], NV) + rect(x - 24, y + H, W + 48, 24, DK);
+    s += rect(x, y, W, H, FR) + pgon([P(nx, 0), P(nx, ny), [P(nx, ny)[0], P(nx, ny)[1] + H], [P(nx, 0)[0], y + H]], SD);
+    s += pgon([P(0, 0), P(nx, 0), P(nx, ny), P(0, ny)], NV);
+    for (let i = 1; i < nx; i++) s += line(...P(i, 0), ...P(i, ny), '#fff', 2);
+    for (let j = 1; j < ny; j++) s += line(...P(0, j), ...P(nx, j), '#fff', 2);
+    if (o.arrows) for (let j = ny - 1; j >= 0; j--) for (let i = 0; i < nx; i++) { const [a, b] = P(i + .5, j + .5); s += arr(a, b, a, b - 42, PK, 5, 15, 9); }
+    if (o.F) { const [a, b] = P(nx / 2, ny / 2); s += fat(a, b, o.fl || 96, -90, { k: 1.15 }) + tx(a + 30, b - (o.fl || 96) + 22, o.F, { c: 'numl', a: 'start' }); }
+    if (o.key) s += pgon([[410, 120], [442, 120], [458, 106], [426, 106]], NV) + tx(466, 120, '= 1 mm²', { c: 'num', a: 'start' });
+    return s;
+}
+/* bar pulled along its length with labelled sides */
+function pulledBar(o) {
+    const x = o.x || 118, y = o.y || 92, L = o.Lp || 260, h = o.hp, d = o.dp, dy = d * .75;
+    let s = fat(x + 2, y + h / 2 - dy * .3, 62, 180) + bar3(x, y, L, h, d, { s: o.hl ? PK : SD }) + fat(x + L + d + 18, y + h / 2 - dy * .5, 62, 0);
+    if (o.F) s += tx(x - 34, y + h / 2 - dy * .3 - 28, o.F, { c: 'num' }) + tx(x + L + d + 52, y + h / 2 - dy * .5 - 28, o.F, { c: 'num' });
+    s += dim(x + 18, y + 2, x + 18, y + h - 2) + tx(x + 28, y + h / 2 + 7, o.hL, { c: 'num', a: 'start' });
+    if (o.LL) s += dimH(x, x + L, y + h + 18, o.LL, { below: true });
+    s += dim(x + L + 14, y + h + 6, x + L + d + 14, y + h + 6 - dy) + tx(x + L + d * .5 + 28, y + h - dy * .5 + 26, o.dL, { c: 'num', a: 'start' });
+    return s;
+}
+/* weight hanging from a column */
+function hanging(o) {
+    const x = 220, y = 34, w = o.wp, d = o.dp, dy = d * .75, H = 136, cy = y + 88;
+    let s = pgon([[x - 26, y - 22], [x + w + 26, y - 22], [x + w + 26 + d, y - 22 - 10], [x - 26 + d, y - 22 - 10]], SD) + rect(x - 26, y - 22, w + 52, 24, DK) + pgon([[x + w + 26, y - 22], [x + w + 26 + d, y - 32], [x + w + 26 + d, y - 8], [x + w + 26, y + 2]], NV);
+    s += pgon([[x + w, y + 2], [x + w + d, y - 8], [x + w + d, y + H - dy], [x + w, y + H]], SD) + rect(x, y + 2, w, H - 2, FR);
+    if (o.hl) s += pgon([[x, cy], [x + w, cy], [x + w + d, cy - dy], [x + d, cy - dy]], PK, 'opacity=".9"');
+    else s += `<path d="M${x} ${cy} L${x + d} ${cy - dy} L${x + w + d} ${cy - dy}" fill="none" stroke="${PK}" stroke-width="3" stroke-dasharray="6 5"/><path d="M${x} ${cy} L${x + w} ${cy} L${x + w + d} ${cy - dy}" fill="none" stroke="${PK}" stroke-width="4"/>`;
+    s += dimH(x, x + w, cy + 14, o.wL, { below: true }) + dim(x + w + 12, cy + 4, x + w + d + 12, cy + 4 - dy) + tx(x + w + d + 20, cy + 8, o.dL, { c: 'num', a: 'start' });
+    s += rect(x + w / 2 - 5, y + H, 10, 16, DK) + pgon([[x + w / 2 - 46, y + H + 14], [x + w / 2 + 46, y + H + 14], [x + w / 2 + 60, y + H + 74], [x + w / 2 - 60, y + H + 74]], NV) + tx(x + w / 2, y + H + 54, o.m, { c: 'numl', fill: '#fff' });
+    return V(540, 250, s);
+}
+/* flat strip with a hole through it */
+function holed(o = {}) {
+    const x = 96, y = 46, W = 348, H = 120, cx = x + W / 2, cy = y + H / 2, r = 24;
+    let s = fat(x + 2, cy, 64, 180) + fat(x + W - 2, cy, 64, 0) + rect(x, y, W, H, FR);
+    if (o.hl) s += rect(cx - 4, y, 8, H / 2 - r, PK) + rect(cx - 4, cy + r, 8, H / 2 - r, PK);
+    s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="${DK}" stroke-width="3"/>`;
+    s += tx(x - 32, cy - 28, '720 N', { c: 'num' }) + tx(x + W + 32, cy - 28, '720 N', { c: 'num' });
+    s += dim(x + 40, y + 2, x + 40, y + H - 2) + tx(x + 52, cy + 7, '20 mm', { c: 'num', a: 'start' });
+    s += dim(cx + r + 14, cy - r, cx + r + 14, cy + r) + tx(cx + r + 24, cy + 7, '8 mm', { c: 'num', a: 'start' });
+    return V(540, 210, s + tx(cx, y + H + 32, 'Strip is 3 mm thick all over', { c: 'lg' }));
+}
+
+/* ---------- parts with a changing width ---------- */
+const PX = [60, 480];
+function partPoly(hw, cy, a, b, o = {}) {
+    const top = [], bot = [];
+    for (let x = a; x <= b; x += 3) { top.push([x + (o.dx || 0), cy - hw(x)]); bot.push([x + (o.dx || 0), cy + hw(x)]); }
+    const jag = (x, dir) => { const h = hw(x), P = []; for (let i = 1; i < 6; i++) P.push([x + (o.dx || 0) + (i % 2 ? 7 : -7), cy + dir * (-h + 2 * h * i / 6)]); return P; };
+    let P = top; if (o.jr) P = P.concat(jag(b, 1)); P = P.concat(bot.reverse()); if (o.jl) P = P.concat(jag(a, -1));
+    return pgon(P, o.fill || FR);
+}
+const bump = (x, c, s) => Math.exp(-Math.pow((x - c) / s, 4));
+const necks = (base, list) => x => base - list.reduce((a, [c, s, d]) => a + d * bump(x, c, s), 0);
+const HW1 = necks(58, [[200, 40, 26], [388, 34, 42]]);
+const CUTS = [[104, 'A'], [200, 'B'], [296, 'C'], [388, 'D']];
+const cutMark = (x, n, y1, y2, c = NV) => line(x, y1, x, y2, c, 2.5, 'stroke-dasharray="6 5"') + badge(x, y1 - 14, n, { bg: c });
+const SNAPCY = 124;
+function snapParts(dx, broke) {
+    const cy = SNAPCY, X = 388;
+    return broke ? partPoly(HW1, cy, PX[0], X, { jr: true }) + partPoly(HW1, cy, X, PX[1], { jl: true, dx }) : partPoly(HW1, cy, PX[0], PX[1]);
+}
+function snapSVG() {
+    let s = `<g class="al">${fat(62, SNAPCY, 44, 180)}</g><g class="ar">${fat(478, SNAPCY, 44, 0)}</g><g class="pp">${snapParts(0, false)}</g><g class="cm">${CUTS.map(([x, n]) => cutMark(x, n, 46, 200)).join('')}</g><g class="msg"></g>`;
+    return V(540, 226, s);
+}
+/* side on and top down views of a part that only changes thickness */
+function twoViews(hl) {
+    const x = 90, L = 360, hw = necks(30, [[300, 26, 18]]);
+    let s = tx(x, 22, 'Seen from above', { c: 'lbg', a: 'start' }) + rect(x, 32, L, 62, FR) + tx(x, 218, 'Seen from the side', { c: 'lbg', a: 'start' }) + partPoly(hw, 167, x, x + L);
+    s += fat(x + 2, 63, 50, 180) + fat(x + L - 2, 63, 50, 0) + fat(x + 2, 167, 50, 180) + fat(x + L - 2, 167, 50, 0);
+    [[130, 'A'], [215, 'B'], [300, 'C'], [400, 'D']].forEach(([c, n]) => { const k = hl && n === 'C' ? PK : NV; s += line(c, 32, c, 100, k, 2.5, 'stroke-dasharray="6 5"') + badge(c, 115, n, { bg: k }) + line(c, 131, c, 200, k, 2.5, 'stroke-dasharray="6 5"'); });
+    return V(540, 224, s);
+}
+/* four cut faces drawn to the same scale */
+const FACES = [['A', 10, 2], ['B', 6, 4], ['C', 5, 5], ['D', 9, 3]];
+function faces(hl) {
+    const u = 11.5; let x = 22, s = '';
+    FACES.forEach(([n, w, h]) => {
+        const W = w * u, H = h * u, y = 128 - H, on = hl && n === 'A';
+        s += rect(x, y, W, H, on ? PK : NV); for (let i = 1; i < w; i++) s += line(x + i * u, y, x + i * u, y + H, '#fff', 1); for (let j = 1; j < h; j++) s += line(x, y + j * u, x + W, y + j * u, '#fff', 1);
+        s += badge(x + W / 2, 40, n, { bg: on ? PK : NV }) + tx(x + W / 2, 156, `${w} × ${h} mm`, { c: 'num' });
+        if (hl) s += tx(x + W / 2, 180, `${w * h} mm²`, { c: 'num', fill: on ? PK : SD });
+        x += W + (540 - 44 - 30 * u) / 3;
+    });
+    return V(540, 190, s);
+}
+/* which way to slice */
+function sliceDir(k) {
+    const x = 46, y = 66, L = 108, h = 34, d = 26, dy = 19.5; let p;
+    if (k === 0) p = [[x + 54, y - 0], [x + 54 + d, y - dy], [x + 54 + d, y + h - dy], [x + 54, y + h]];
+    if (k === 1) p = [[x, y + 17], [x + L, y + 17], [x + L + d, y + 17 - dy], [x + d, y + 17 - dy]];
+    if (k === 2) p = [[x + 13, y - dy / 2], [x + L + 13, y - dy / 2], [x + L + 13, y - dy / 2 + h], [x + 13, y - dy / 2 + h]];
+    if (k === 3) p = [[x + 80, y + h], [x + 22, y], [x + 22 + d, y - dy], [x + 80 + d, y + h - dy]];
+    const s = fat(x + 2, y + 12, 34, 180, { k: .8 }) + bar3(x, y, L, h, d) + fat(x + L + d - 2, y + 8, 34, 0, { k: .8 }) + pgon(p, PK, `opacity=".78" stroke="${PK}" stroke-width="3" stroke-linejoin="round"`);
+    return V(220, 140, s);
+}
+/* same pull on a thick and a thin bar */
+function twoBars(hl) {
+    let s = '';
+    [[76, 54, 34, 'A'], [180, 24, 18, 'B']].forEach(([y, h, d, n]) => {
+        s += fat(142, y + h / 2 - 6, 54, 180) + bar3(140, y, 250, h, d, { s: hl && n === 'B' ? PK : SD }) + fat(390 + d + 6, y + h / 2 - 8, 54, 0) + tx(62, y + h / 2 + 1, '400 N', { c: 'num', a: 'end' }) + tx(390 + d + 66, y + h / 2 - 1, '400 N', { c: 'num', a: 'start' }) + badge(265, y + h / 2, n, { bg: hl && n === 'B' ? PK : NV });
+    });
+    return V(540, 224, s);
+}
+
+/* ---------- dial models (520 x 400) ---------- */
+/* slicer: a part with a neck and a hole, the cut face is drawn live underneath */
+const SL = { cy: 116, R: 46, hx: 340, hw: necks(62, [[160, 34, 34]]) };
+const slPieces = x => { const h = SL.hw(x), q = SL.R * SL.R - (x - SL.hx) ** 2; if (q <= 0) return [[-h, h]]; const g = Math.sqrt(q); return [[-h, -g], [g, h]]; };
+const slLen = x => slPieces(x).reduce((a, [p, q]) => a + q - p, 0);
+function slicer(v, done) {
+    const { cy, R, hx } = SL, good = done && Math.abs(v - hx) <= 15, c = done && !good ? NV : PK;
+    let s = fat(52, cy, 38, 180) + fat(468, cy, 38, 0) + partPoly(SL.hw, cy, 50, 470) + `<circle cx="${hx}" cy="${cy}" r="${R}" fill="#fff" stroke="${DK}" stroke-width="3"/>`;
+    if (done && !good) s += line(hx, 30, hx, 202, PK, 5) + tx(hx, 22, 'Breaks here', { fill: PK });
+    s += line(v, 34, v, 200, c, 5) + pgon([[v - 11, 202], [v + 11, 202], [v, 188]], c);
+    const fx = 236, fy = 306, k = .92;
+    slPieces(v).forEach(([a, b]) => { const y = fy + a * k, H = (b - a) * k; s += rect(fx, y, 48, H, NV); for (let q = 12; q < 48; q += 12) s += line(fx + q, y, fx + q, y + H, '#fff', 1.2); for (let q = 12; q < H - 5; q += 12) s += line(fx, y + q, fx + 48, y + q, '#fff', 1.2); });
+    s += tx(214, fy - 2, 'Cut face', { a: 'end' }) + tx(214, fy + 20, 'at this slice', { c: 'lg', a: 'end' });
+    return `<svg class="vis" viewBox="0 0 520 400" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
+}
+/* width setter: end-on view of a bar 4 mm thick */
+const WU = 26, WX = 92;
+function widthBar(v, done) {
+    const W = v * WU, H = 4 * WU, y = 170, d = 60, dy = -44, ok = v === 6;
+    let s = pgon([[WX, y], [WX + W, y], [WX + W + d, y + dy], [WX + d, y + dy]], TP) + pgon([[WX + W, y], [WX + W + d, y + dy], [WX + W + d, y + H + dy], [WX + W, y + H]], SD) + rect(WX, y, W, H, done && ok ? PK : NV);
+    for (let i = 1; i < v; i++) s += line(WX + i * WU, y, WX + i * WU, y + H, '#fff', 1.4); for (let j = 1; j < 4; j++) s += line(WX, y + j * WU, WX + W, y + j * WU, '#fff', 1.4);
+    s += dimH(WX, WX + W, y + H + 22, `${v} mm`, { below: true, c: PK }) + dim(WX - 18, y, WX - 18, y + H) + tx(WX - 28, y + H / 2 + 7, '4 mm', { c: 'num', a: 'end' });
+    s += tx(260, 40, 'Pulling force: 600 N', { c: 'numl' }) + tx(260, 70, 'The bar is shown end on', { c: 'lg' });
+    if (done) s += tx(260, 366, `600 ÷ ${v * 4} = ${+(600 / (v * 4)).toFixed(1)} MPa`, { c: 'numl', fill: PK });
+    return `<svg class="vis" viewBox="0 0 520 400" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
+}
+/* stretcher: a 50 mm strip above a ruler. bk = length at which it snaps */
+const SU = 6.4, SX = 56;
+function stretcher(v, done, o = {}) {
+    const y = 140, h = 66, L0 = SX + 50 * SU, e = SX + v * SU, snap = done && o.bk && v >= o.bk;
+    let s = '';
+    if (snap) {
+        const m = SX + v * SU * .52, j = [[8, 0], [-6, 12], [7, 26], [-7, 40], [6, 54], [-4, 66]];
+        s += pgon([[SX, y], ...j.map(([a, b]) => [m - 10 + a, y + b]), [SX, y + h]], FR) + pgon([[e, y], [e, y + h], ...j.slice().reverse().map(([a, b]) => [m + 10 + a, y + b])], FR);
+        s += [[-14, -20], [10, -30], [22, -12]].map(([a, b]) => pgon([[m + a, y + b], [m + a + 9, y + b + 4], [m + a + 2, y + b + 10]], PK)).join('');
+    } else { s += bar3(SX, y, v * SU, h, 12); for (let i = 1; i < 10; i++) s += line(SX + v * SU * i / 10, y, SX + v * SU * i / 10, y + h, '#fff', 1.6); }
+    s += rect(SX - 16, y - 22, 16, h + 40, NV) + rect(e, y - 8, 16, h + 16, NV) + fat(e + 18, y + h / 2, 44);
+    s += line(L0, y - 46, L0, y + h + 34, NV, 2, 'stroke-dasharray="5 4"') + dimH(SX, L0, y - 38, '50 mm');
+    if (v > 50) s += dimH(L0, e, y - 38, '', { c: PK });
+    const ry = y + h + 34; s += rect(SX, ry, 62 * SU, 42, '#fff', `stroke="${NV}" stroke-width="2.5"`);
+    for (let i = 0; i <= 62; i++) { const t = i % 10 === 0 ? 18 : i % 5 === 0 ? 13 : 8; s += line(SX + i * SU, ry, SX + i * SU, ry + t, NV, i % 10 ? 1.2 : 2.2); }
+    [0, 10, 20, 30, 40, 50, 60].forEach(i => s += tx(SX + i * SU + (i ? 0 : 6), ry + 36, i, { c: 'tiny' }));
+    s += tx(SX + 62 * SU + 8, ry + 28, 'mm', { c: 'num', a: 'start' });
+    if (done) s += tx(260, 356, `${+(v - 50).toFixed(1)} ÷ 50 × 100 = ${+((v - 50) * 2).toFixed(1)}%`, { c: 'numl', fill: PK });
+    if (o.name) s += tx(260, 44, o.name, { c: 'numl' });
+    return `<svg class="vis" viewBox="0 0 520 400" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
+}
+
+/* ---------- hotspot diagrams ---------- */
+function hsSVG(h) {
+    const s = h.spots.map(([x, y, n], k) => `<g class="hs" data-k="${k}" tabindex="0" role="button" aria-label="Spot ${n || k + 1}" transform="translate(${f1(x)} ${f1(y)})"><circle class="hpl" r="17" fill="none" stroke="${PK}" stroke-width="3"><animate attributeName="r" values="17;29" dur="1.6s" begin="${(k * .25).toFixed(2)}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="1.6s" begin="${(k * .25).toFixed(2)}s" repeatCount="indefinite"/></circle><circle class="hdot" r="18" fill="#fff" stroke="${NV}" stroke-width="3.5"/><g class="hlt">${tx(0, 7, n || k + 1, { c: 'bd', fill: NV })}</g><path class="hok" d="M-7 0.5l5 5 9-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path class="hno" d="M-6 -6l12 12M6 -6l-12 12" fill="none" stroke="${NV}" stroke-width="3.5" stroke-linecap="round"/></g>`).join('');
+    return `<svg class="vis hsv" viewBox="0 0 ${h.w} ${h.h}" preserveAspectRatio="xMidYMid meet">${h.base}${s}</svg>`;
+}
+
+/* =========================================================
+   ANIMATED SCENES
+   ========================================================= */
+const easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function runner(svg) {
+    let tok = 0;
+    return (dur, fn) => { const my = ++tok; return new Promise(res => { const st = performance.now(); const f = n => { if (my !== tok || !document.body.contains(svg)) return; const k = Math.max(0, Math.min(1, (n - st) / dur)); fn(k); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); };
+}
+/* a strip in a testing machine with the force-distance graph drawn at the same time */
+const TM = { p: .5, d: .92, k: 'd', droop: .04 };
+function testFrame(u, broke) {
+    const x = 60, y = 98, w = 400, h = 118, W0 = 130, W = W0 + u * TM.d * 200, sh = 28 - u * 11, cy = 34;
+    let s = '';
+    if (broke) s += rect(x + 40, cy - sh / 2, W * .48, sh, PK) + rect(x + 40 + W * .48 + 22, cy - sh / 2, W * .52, sh, PK); else s += rect(x + 40, cy - sh / 2, W, sh, PK);
+    const r = x + 40 + W + (broke ? 22 : 0);
+    s += rect(x, cy - 24, 42, 48, NV) + rect(r - 2, cy - 24, 42, 48, NV) + fat(r + 42, cy, 44);
+    s += curve(TM, x, y, w, h, { upto: Math.max(.002, u), noX: !broke }) + axes(x, y, w, h);
+    return s;
+}
+const testSVG = () => V(540, 244, `<g class="tf">${testFrame(0)}</g>`);
+/* two 50 mm strips stretched by the same amount. Plastic A snaps at 4% strain */
+function duoFrame(mm, snapped) {
+    const x = 96, U = 6.2, h = 38; let s = '';
+    [[42, 'A', NV], [138, 'B', PK]].forEach(([y, n, c]) => {
+        const e = x + (50 + mm) * U, br = n === 'A' && snapped;
+        if (br) { const m = x + 52 * U * .55, g = (mm - 2) * U / 1; s += pgon([[x, y], [m + 5, y], [m - 5, y + 10], [m + 6, y + 20], [m - 5, y + 29], [m + 4, y + h], [x, y + h]], c) + pgon([[e, y], [e, y + h], [m + g + 4, y + h], [m + g - 5, y + 29], [m + g + 6, y + 20], [m + g - 5, y + 10], [m + g + 5, y]], c); }
+        else s += rect(x, y, e - x, h, c);
+        s += rect(x - 16, y - 12, 16, h + 24, SD) + rect(e, y - 12, 16, h + 24, SD) + fat(e + 18, y + h / 2, 42) + tx(x - 28, y + h / 2 + 8, n, { c: 'numl', a: 'end' });
+    });
+    s += line(x + 50 * U, 24, x + 50 * U, 196, NV, 2, 'stroke-dasharray="5 4"') + tx(x + 50 * U, 218, `Stretched by ${mm.toFixed(1)} mm`, { c: 'num' });
+    return s;
+}
+const duoSVG = () => V(540, 228, `<g class="tf">${duoFrame(0)}</g>`);
+const SCENE = {
+    test(svg) {
+        const g = svg.querySelector('.tf'), run = runner(svg);
+        const go = async () => { await run(3600, k => { g.innerHTML = testFrame(k, false); }); await run(500, k => { g.innerHTML = testFrame(1, true); }); };
+        return { intro: go, outcome: go };
+    },
+    snap(svg) {
+        const pp = svg.querySelector('.pp'), al = svg.querySelector('.al'), ar = svg.querySelector('.ar'), msg = svg.querySelector('.msg'), run = runner(svg);
+        const pull = k => { const s = 1 + k * .55; al.setAttribute('transform', `translate(62 ${SNAPCY}) scale(${s}) translate(-62 ${-SNAPCY})`); ar.setAttribute('transform', `translate(478 ${SNAPCY}) scale(${s}) translate(-478 ${-SNAPCY})`); pp.setAttribute('transform', k > .35 && k < 1 ? `translate(${(Math.sin(k * 90) * 2.2 * k).toFixed(1)} 0)` : ''); };
+        return {
+            intro: () => { pp.innerHTML = snapParts(0, false); msg.innerHTML = ''; return run(2200, k => pull(k)).then(() => run(500, k => pull(1 - k))); },
+            async outcome() {
+                await run(1500, k => pull(k)); svg.querySelector('.cm').innerHTML = CUTS.map(([x, n]) => n === 'D' ? '' : cutMark(x, n, 46, 200)).join('');
+                await run(420, k => { pp.innerHTML = snapParts(26 * easeInOut(k), true); ar.setAttribute('transform', `translate(${(26 * k).toFixed(1)} 0)`); });
+                msg.innerHTML = tx(396, 50, 'Snaps at D', { fill: PK });
+            }
+        };
+    },
+    duo(svg) {
+        const g = svg.querySelector('.tf'), run = runner(svg);
+        return {
+            intro: () => run(1300, k => { g.innerHTML = duoFrame(easeInOut(k), false); }),
+            outcome: () => run(3000, k => { const mm = 5 * k; g.innerHTML = duoFrame(mm, mm > 2); })
+        };
+    }
+};
+
+/* ---------- deck icons ---------- */
+const ICON = {
+    MP: `<svg viewBox="0 0 320 170">${curve({ p: .92, d: .22, k: 'b' }, 36, 22, 256, 122, { fill: false, c: NV, sw: 6, xk: 9 })}${curve({ p: .55, d: .9, k: 'd' }, 36, 22, 256, 122, { sw: 6, xk: 9 })}${axes(36, 22, 256, 122, { bare: true })}</svg>`,
+    ST: `<svg viewBox="96 10 320 218">${cutBlock(4, 3, { arrows: true, y: 128 })}</svg>`,
+    SN: (() => { const y = 58, h = 78, L = 172, sm = 'dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.45;.7;1" keySplines=".4 0 .2 1;0 0 1 1;.4 0 .2 1"'; return `<svg viewBox="0 0 320 170"><rect x="24" y="${y}" width="${L}" height="${h}" fill="${FR}"/>${[1, 2, 3, 4].map(i => line(24 + L * i / 5, y, 24 + L * i / 5, y + h, '#fff', 2)).join('')}<rect x="${24 + L}" y="${y}" width="12" height="${h}" fill="${PK}"><animate attributeName="width" values="12;58;58;12" ${sm}/></rect>${rect(8, y - 16, 16, h + 32, NV)}${line(24 + L, 18, 24 + L, y + h + 22, NV, 3, 'stroke-dasharray="6 5"')}${dim(26, 32, 22 + L, 32)}<g><animateTransform attributeName="transform" type="translate" values="0 0;46 0;46 0;0 0" ${sm}/>${rect(36 + L, y - 8, 14, h + 16, NV)}${fat(54 + L, y + h / 2, 52)}</g></svg>`; })()
+};
+const PATTERN = (() => { let s = ''; for (let r = 60; r < 900; r += 46) s += `<circle cx="600" cy="490" r="${r}" fill="none" stroke="${PK}" stroke-width="2" opacity="${(.55 - r / 2000).toFixed(2)}"/>`; return `<svg viewBox="0 0 584 470" preserveAspectRatio="xMidYMid slice">${s}<circle cx="600" cy="490" r="34" fill="${PK}"/></svg>`; })();
+const REPLAY = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>';
+
+/* =========================================================
+   DECKS AND SUCCESS CRITERIA (wording matches the self-assess statements in each lesson)
+   ========================================================= */
+const LGS = [
+    { id: 'MP', short: 'Material properties', text: 'We are learning how to describe the way materials behave under force.', sc: ['SC1', 'SC2', 'SC3'] },
+    { id: 'ST', short: 'Stress', text: 'We are learning what stress is, and how it helps us predict where a design will break.', sc: ['SC4', 'SC5', 'SC6'] },
+    { id: 'SN', short: 'Strain', text: 'We are learning what strain is, and how to calculate it from a change in length.', sc: ['SC7', 'SC8', 'SC9', 'SC10'] }
+];
+const SCT = {
+    SC1: 'I can define strong, stiff, tough, brittle and ductile in my own words.',
+    SC2: 'I can use a force-distance graph to compare the strength, toughness and ductility of materials.',
+    SC3: 'I can identify the main material property shown in an everyday example.',
+    SC4: 'I can explain what stress is in my own words.',
+    SC5: 'I can identify the weakest part of a design by finding its smallest cross-sectional area.',
+    SC6: 'I can calculate stress using <span style="font-family:var(--math)">σ</span> = F ÷ A, and give my answer in MPa.',
+    SC7: 'I can explain what strain is in my own words.',
+    SC8: 'I can calculate strain as a percentage using change in length and original length.',
+    SC9: 'I can compare the strain of two parts with different original lengths.',
+    SC10: 'I can use a material’s breaking strain to predict whether a part will break.'
+};
+const LGOF = {}; LGS.forEach(l => l.sc.forEach(s => LGOF[s] = l.id));
+const FORMULA = {
+    stress: '<div class="fml"><span class="mth">σ = <span class="frac"><i>F</i><i>A</i></span></span><small>σ is stress (MPa), F is force (N),<br>A is cross-sectional area (mm²)</small></div>',
+    strain: '<div class="fml"><span class="mth">ε = <span class="frac"><i>ΔL</i><i>L</i></span></span><small>ε is strain (× 100 for a percentage),<br>ΔL is change in length, L is original length</small></div>',
+    weight: '<div class="fml"><span class="mth">W = m × g</span><small>W is weight (N), m is mass (kg), g is 9.8</small></div>'
+};
+
+/* Card factory. The first option is the correct one unless ans is given. ordered keeps the options in the order written. */
+const C = (id, sc, label, q, opts, exp, x = {}) => ({ id, sc, lg: LGOF[sc], label, q, opts, exp, ans: 0, ...x });
+const DRAG = 'Drag or tap each one into place, then press <b>Check</b>.';
+const SORT = 'Drag each one into a group, or tap it then tap a group. Press <b>Check</b>.';
+const GAPS = 'Drag or tap a word into each gap, then press <b>Check</b>.';
+
+const CARDS = [
+    /* ---------------- MATERIAL PROPERTIES ---------------- */
+    C('sc1-match-the-meanings', 'SC1', 'Match the meanings', 'Match each property to its meaning.', [], 'Strong is about force and tough is about energy. Stiff is about how much a material changes shape. Brittle and ductile are about how far it stretches before it breaks.', { kind: 'order', match: true, cols: 1,
+        seq: ['Takes a huge pull to break', 'Hardly bends or stretches', 'Soaks up big hits without breaking', 'Snaps with almost no stretch', 'Stretches a long way, then breaks'], slotLab: ['Strong', 'Stiff', 'Tough', 'Brittle', 'Ductile'],
+        tile: t => t, poolCls: 'pool1', instr: DRAG,
+        ansHTML: '<p class="actext"><b>Strong:</b> takes a huge pull to break<br><b>Stiff:</b> hardly bends or stretches<br><b>Tough:</b> soaks up big hits without breaking<br><b>Brittle:</b> snaps with almost no stretch<br><b>Ductile:</b> stretches a long way, then breaks</p>' }),
+    C('sc1-strong-or-tough', 'SC1', 'Strong or tough', 'Strong and tough sound like the same thing. How are they different?', ['Strong is about force before breaking. Tough is about energy before breaking', 'Strong is about energy before breaking. Tough is about force before breaking', 'Strong materials never bend. Tough materials always bend', 'They are not different. Both mean hard to break'], 'A strong material needs a large force to break it. A tough material absorbs a lot of energy, which depends on both the force and how far it stretches.'),
+    C('sc1-glass-shelf', 'SC1', 'Glass shelf', 'A glass shelf holds a heavy stack of plates for years. One sharp knock shatters it. Which description fits?', ['Strong but not tough', 'Tough but not strong', 'Ductile but not stiff', 'Both strong and tough'], 'It can carry a large force, so it is strong. It can only absorb a little energy, so one knock breaks it. That means it is not tough.'),
+    C('sc1-opposite-pair', 'SC1', 'Opposite pair', 'Which two words describe opposite behaviours?', ['Brittle and ductile', 'Strong and stiff', 'Tough and ductile', 'Stiff and brittle'], 'A brittle material breaks with very little stretching. A ductile material stretches a long way first. The other pairs can describe the same material.'),
+    C('sc1-hard-to-bend', 'SC1', 'Hard to bend', 'Ava says, “This rod is hard to bend, so it must be hard to break.” What has she mixed up?', ['Stiff and strong', 'Tough and strong', 'Brittle and ductile', 'Nothing. Stiff materials are always strong'], 'Hard to bend means stiff. Hard to break means strong. Dry spaghetti barely bends before it breaks, but it only takes a small force to snap it.'),
+    C('sc1-finish-the-definitions', 'SC1', 'Finish the definitions', 'Complete the definitions.', [], 'Look for the key word: force for strong, energy for tough, and bend or stretch for stiff.', { kind: 'cloze',
+        text: 'A [] material needs a large force to break it. A [] material absorbs a lot of energy before breaking. A [] material is hard to bend or stretch.',
+        answers: ['strong', 'tough', 'stiff'], bank: ['strong', 'tough', 'stiff', 'brittle', 'ductile'], instr: GAPS,
+        ansHTML: '<p class="actext">A <b>strong</b> material needs a large force to break it. A <b>tough</b> material absorbs a lot of energy before breaking. A <b>stiff</b> material is hard to bend or stretch.</p>' }),
+
+    C('sc2-tap-ductility', 'SC2', 'Tap ductility', 'You want to know how ductile this material is. Tap the part of the graph you would measure.', [], 'Ductility is how far the material stretches before it breaks, so you measure the distance along the bottom. The height (1) shows strength and the shaded area (2) shows toughness.', { kind: 'hotspot',
+        hs: { w: 520, h: 410, base: labelGraph(), spots: [[259, 196, 1], [152, 236, 2], [220, 344, 3], [396.6, 116, 4]] }, correct: [2], instr: 'Tap one of the numbered spots on the graph.', ansHTML: '<div class="ans">Spot 3: the distance it stretches</div>' }),
+    C('sc2-toughest-graph', 'SC2', 'Toughest graph', 'Which graph shows the toughest material?', [gPic(M.midMid), gPic(M.tallThin), gPic(M.lowLong), gPic(M.small)], 'Toughness is the energy absorbed, which is the shaded area. The tallest curve and the longest curve both have less area than this one.', { pic: true }),
+    C('sc2-most-ductile-curve', 'SC2', 'Most ductile curve', 'Three materials were stretched until they broke. Which one is the most ductile?', ['Material A', 'Material B', 'Material C', 'They are all equally ductile'], 'Material C reaches the furthest along the distance axis before it breaks. It is also the weakest, because its curve is the lowest.', { vis: overlay(), ordered: true, ans: 2 }),
+    C('sc2-watch-the-test', 'SC2', 'Watch the test', 'Watch this test. What does it tell you about the material?', ['It is ductile, because it stretched a long way before breaking', 'It is brittle, because it broke in the end', 'It is brittle, because it became thinner', 'It is stiff, because it stretched a long way'], 'Every material breaks eventually. Reaching a long way along the distance axis before breaking is what makes it ductile.', { scene: 'test', chip: 'Watch the test', instr: 'Watch the test, then choose the best answer. Press <b>Replay</b> to watch again.', vis: testSVG() }),
+    C('sc2-weakest-to-strongest', 'SC2', 'Weakest to strongest', 'Put these materials in order from weakest to strongest.', [], 'Strength is the height of the curve, which is the highest force it reached. How far the curve goes across does not matter here.', { kind: 'order', cols: 4,
+        seq: ['s1', 's2', 's3', 's4'], tile: k => gTile({ s1: { p: .26, d: .92, k: 'd', droop: 0 }, s2: { p: .48, d: .2, k: 'b' }, s3: { p: .7, d: .66, k: 'd' }, s4: { p: .95, d: .26, k: 'b' } }[k]), tileCls: 'mtile', poolCls: 'pool2',
+        ordTop: '<span>Weakest</span><i></i><span>Strongest</span>', instr: DRAG,
+        ansHTML: `<div class="arow">${[{ p: .26, d: .92, k: 'd', droop: 0 }, { p: .48, d: .2, k: 'b' }, { p: .7, d: .66, k: 'd' }, { p: .95, d: .26, k: 'b' }].map((m, i) => `<span class="ai">${gTile(m)}${['Weakest', '', '', 'Strongest'][i]}</span>`).join('')}</div>` }),
+    C('sc2-same-peak-force', 'SC2', 'Same peak force', 'Both curves reach the same highest force. Sam says the materials must be equally tough. Is he right?', ['No. B has more area under its curve, so it absorbs more energy', 'No. A is tougher because it breaks sooner', 'Yes. The same highest force means the same toughness', 'Yes. Both of them break in the end'], 'The same height means they are equally strong. Toughness is the shaded area, and B has much more of it.', { vis: two({ p: .72, d: .24, k: 'b' }, { p: .72, d: .84, k: 'd' }, { same: 'force' }) }),
+    C('sc2-low-force-but-tough', 'SC2', 'Low force but tough', 'This rubber band only ever needed a small force, but it is still tough. How?', ['The small force acts over a long distance, so the energy adds up', 'It has the highest point on the graph', 'It hardly stretches, so it saves energy', 'A small force always means a tough material'], 'Energy is the area under the curve. A low curve that keeps going for a long distance can still cover a large area.', { vis: V(540, 210, graph({ p: .34, d: .96, k: 'd', droop: -.12 }, 50, 40, 440, 136)) }),
+    C('sc2-strong-and-brittle', 'SC2', 'Strong and brittle', 'A new plastic is strong but brittle. Which graph could be its test result?', [gPic(M.tallThin), gPic(M.lowLong), gPic(M.small), gPic({ p: .9, d: .82, k: 'd' })], 'Strong means a tall curve. Brittle means it breaks after only a short distance. So the curve is tall and narrow.', { pic: true }),
+
+    C('sc3-phone-case', 'SC3', 'Phone case', 'A phone case takes the hit every time the phone is dropped, and never cracks. What is the main property?', ['Tough', 'Stiff', 'Brittle', 'Ductile'], 'Each drop has energy that must go somewhere. The case absorbs that energy without breaking, so it is tough.', { chip: 'Spot the property', vis: phoneScene() }),
+    C('sc3-snapped-chalk', 'SC3', 'Snapped chalk', 'You try to bend a stick of chalk. It snaps cleanly straight away. What is the main property?', ['Brittle', 'Ductile', 'Tough', 'Strong'], 'The chalk broke with almost no bending or stretching first. That is what brittle means.', { chip: 'Spot the property', vis: chalkScene() }),
+    C('sc3-copper-wire', 'SC3', 'Copper wire', 'A short copper rod is pulled through a small hole to make a long, thin wire. What is the main property?', ['Ductile', 'Brittle', 'Stiff', 'Strong'], 'The copper stretches a very long way without breaking, so it is ductile. A brittle material would snap.', { chip: 'Spot the property', vis: wireScene() }),
+    C('sc3-crowded-footbridge', 'SC3', 'Crowded footbridge', 'A crowd walks across a footbridge and the deck barely sags. What is the main property?', ['Stiff', 'Tough', 'Ductile', 'Brittle'], 'The clue is “barely sags”. A material that is hard to bend or stretch is stiff.', { chip: 'Spot the property', vis: bridgeScene() }),
+    C('sc3-lift-cable', 'SC3', 'Lift cable', 'A thin steel cable holds up a full lift without breaking. What is the main property?', ['Strong', 'Brittle', 'Ductile', 'Stiff'], 'The clue is a large force on a thin cable that does not break. That is strength.', { chip: 'Spot the property', vis: liftScene() }),
+    C('sc3-brittle-or-ductile', 'SC3', 'Brittle or ductile', 'Sort each example by the property it shows.', [], 'Look for how much the material stretches or bends before it breaks. Very little means brittle. A long way means ductile.', { kind: 'sort',
+        bins: [['Brittle', 'Little stretch, then snaps'], ['Ductile', 'Stretches a long way']],
+        items: [['A cracker breaks cleanly in half', 0], ['A dropped mug shatters', 0], ['Dry spaghetti snaps', 0], ['A plastic bag stretches long and thin', 1], ['Warm toffee pulls into strings', 1], ['Gold is drawn into fine thread', 1]], instr: SORT,
+        ansHTML: '<p class="actext"><b>Brittle:</b> cracker breaking, mug shattering, dry spaghetti snapping.<br><b>Ductile:</b> bag stretching, toffee pulling into strings, gold drawn into thread.</p>' }),
+    C('sc3-printed-key-clip', 'SC3', 'Printed key clip', 'A key clip is 3D printed from a strong but brittle plastic. What is the biggest risk when it is used every day?', ['A sudden knock could snap it with no warning', 'It will slowly stretch longer and longer', 'It will sag under the weight of the keys', 'It cannot hold any weight at all'], 'It is strong, so it can hold the keys. It is brittle, so it will not stretch to warn you. It just snaps.'),
+
+    /* ---------------- STRESS ---------------- */
+    C('sc4-what-each-square-carries', 'SC4', 'What each square carries', 'A bar is cut open to show the force inside it. What does the stress tell you?', ['How much force each square millimetre carries', 'The total force pulling on the whole bar', 'How far the bar has stretched', 'How heavy the bar is'], 'Each pink arrow is the share carried by one square. Stress is the force on each square millimetre, not the total force.', { vis: V(540, 240, cutBlock(4, 3, { arrows: true, y: 134 })) }),
+    C('sc4-stress-and-pressure', 'SC4', 'Stress and pressure', 'Stress and pressure use the same calculation. What makes stress different?', ['Stress acts inside a material. Pressure acts on a surface', 'Stress acts on a surface. Pressure acts inside a material', 'Stress only happens after something breaks', 'Stress does not depend on area'], 'Both are force shared over an area. Pressure pushes on the outside. Stress is carried inside, across the cross-section.'),
+    C('sc4-same-pull-two-bars', 'SC4', 'Same pull, two bars', 'Both bars are the same material and are pulled with 400 N. Which has the higher stress?', ['Bar B, because the force is shared over less area', 'Bar A, because it has more material to pull', 'They are equal, because the force is the same', 'Neither, because nothing is moving'], 'The force is the same, but bar B has fewer square millimetres to share it. Each one has to carry more.', { vis: twoBars(false), backVis: twoBars(true) }),
+    C('sc4-carrying-a-canoe', 'SC4', 'Carrying a canoe', 'Twelve people carry a heavy canoe. Six of them let go. How is this like making a part thinner?', ['The same load is shared by fewer, so each one carries more', 'The load gets lighter, so each one carries less', 'The same load is shared by more, so each one carries less', 'The load changes, but each person’s share stays the same'], 'The canoe is the force and the people are the square millimetres. Less area means each square millimetre carries more, so the stress goes up.'),
+    C('sc4-more-or-less', 'SC4', 'More or less', 'Complete the sentences.', [], 'Stress is force shared over area. A bigger force gives each square millimetre more to carry. A bigger area gives each one less.', { kind: 'cloze',
+        text: 'Pulling a bar with more force makes the stress []. Making the bar thicker makes the stress []. If each 1 mm² carries 1 N, the stress is 1 [].',
+        answers: ['higher', 'lower', 'MPa'], bank: ['higher', 'lower', 'MPa', 'kg', 'mm²'], instr: GAPS,
+        ansHTML: '<p class="actext">Pulling a bar with more force makes the stress <b>higher</b>. Making the bar thicker makes the stress <b>lower</b>. If each 1 mm² carries 1 N, the stress is 1 <b>MPa</b>.</p>' }),
+    C('sc4-the-snapping-hook', 'SC4', 'The snapping hook', 'A printed hook keeps snapping. The load cannot change. Which change lowers the stress where it snaps?', ['Make the hook thicker at that spot', 'Make the hook longer', 'Make the hook narrower so it weighs less', 'Make the hook a brighter colour'], 'The force stays the same, so the only way to lower the stress is to share it over a bigger cross-sectional area.'),
+
+    C('sc5-where-will-it-snap', 'SC5', 'Where will it snap?', 'This part is the same thickness all over. It is pulled harder and harder. Where will it snap?', ['At A', 'At B', 'At C', 'At D'], 'The same force passes through every cut. D has the smallest cross-sectional area, so its stress is the highest and it reaches breaking point first.', { scene: 'snap', vis: snapSVG(), ordered: true, ans: 3 }),
+    C('sc5-slice-it', 'SC5', 'Slice it', 'This part is the same thickness all over. Move the slice to the place where it will break when it is pulled.', [], 'The neck looks narrow, but the hole removes even more. At the middle of the hole only two thin pieces are left to carry the whole force.', { kind: 'dial', chip: 'Slice it',
+        min: 60, max: 460, step: 10, start: 80, target: 340, tol: 11, draw: slicer, fromX: x => x, read: () => 'Move the slice', instr: 'Drag the slice or use the arrow buttons, then press <b>Check</b>.',
+        ansHTML: '<div class="ans">Through the middle of the hole</div>', backVis: slicer(340, true).replace('0 0 520 400', '30 20 460 190') }),
+    C('sc5-sneaky-strip', 'SC5', 'Sneaky strip', 'From above, this strip is the same width all the way along. Where will it break when it is pulled?', ['At A', 'At B', 'At C', 'At D'], 'The side view shows that the strip gets thinner at C. Check every angle, because area depends on both width and thickness.', { vis: twoViews(false), ordered: true, ans: 2, backVis: twoViews(true) }),
+    C('sc5-four-cut-faces', 'SC5', 'Four cut faces', 'One design was sliced in four places. These are the cut faces. The same force passes through each one. Which section is the weakest?', ['Section A', 'Section B', 'Section C', 'Section D'], 'A is the widest, but it is also the thinnest. 10 × 2 = 20 mm² is the smallest area, so A has the highest stress.', { vis: faces(false), ordered: true, ans: 0, backVis: faces(true) }),
+    C('sc5-which-way-to-slice', 'SC5', 'Which way to slice', 'The bar is pulled along its length. Which slice shows the cross-section you need for stress?', [sliceDir(0), sliceDir(1), sliceDir(2), sliceDir(3)], 'Always slice at a right angle to the force. The cut face is the area that carries the pull.', { pic: true }),
+    C('sc5-thicker-thick-end', 'SC5', 'Thicker thick end', 'A link always snaps at its narrow neck. Jo fixes it by making the thick end even thicker. What happens when it is tested again?', ['It snaps at the neck, at about the same force', 'It snaps at the thick end instead', 'It holds twice as much force', 'It can no longer break'], 'A design is only as strong as its weakest point. The neck still has the same area, so it still reaches the same stress at the same force.'),
+    C('sc5-steps-to-find-weakness', 'SC5', 'Steps to find the weakness', 'Put the steps for finding the weakest part of a design in order.', [], 'The direction of the force tells you how to slice. The smallest cut face has the highest stress.', { kind: 'order', cols: 1, nums: true,
+        seq: ['Find the direction of the force', 'Picture slices at a right angle to the force', 'Work out the area of each cut face', 'Choose the slice with the smallest area'], tile: t => t, poolCls: 'pool1', instr: DRAG,
+        ansHTML: '<p class="actext"><b>1</b> Find the direction of the force<br><b>2</b> Picture slices at a right angle to the force<br><b>3</b> Work out the area of each cut face<br><b>4</b> Choose the slice with the smallest area</p>' }),
+
+    C('sc6-share-the-force', 'SC6', 'Share the force', 'The force is shared evenly across the squares. What is the stress?', ['15 MPa', '90 MPa', '540 MPa', '0.07 MPa'], 'There are 6 squares, so the area is 6 mm². 90 N ÷ 6 mm² = 15 MPa. Each square carries 15 N.', { f: ['stress'], calc: true, vis: V(540, 240, cutBlock(3, 2, { F: '90 N', key: true, y: 134, cw: 42, cd: 32 })) }),
+    C('sc6-pick-the-right-sides', 'SC6', 'Pick the right sides', 'What is the stress in this bar?', ['20 MPa', '1.3 MPa', '0.8 MPa', '32 000 MPa'], 'The pull runs along the 120 mm side, so the cut face is 8 × 5 = 40 mm². 800 N ÷ 40 mm² = 20 MPa. The length does not matter.', { f: ['stress'], calc: true,
+        vis: V(540, 180, pulledBar({ hp: 40, dp: 60, y: 76, x: 110, Lp: 250, F: '800 N', hL: '5 mm', dL: '8 mm', LL: '120 mm' })), backVis: V(540, 180, pulledBar({ hp: 40, dp: 60, y: 76, x: 110, Lp: 250, F: '800 N', hL: '5 mm', dL: '8 mm', LL: '120 mm', hl: true })) }),
+    C('sc6-hanging-mass', 'SC6', 'Hanging mass', 'A 30 kg mass hangs from this column. What is the stress in the column?', ['14 MPa', '1.4 MPa', '29.4 MPa', '6174 MPa'], 'Weight first: 30 × 9.8 = 294 N. Area: 7 × 3 = 21 mm². Stress: 294 ÷ 21 = 14 MPa. Using 30 instead of 294 gives 1.4, which is about ten times too small.', { f: ['weight', 'stress'], calc: true,
+        vis: hanging({ wp: 98, dp: 42, wL: '7 mm', dL: '3 mm', m: '30 kg' }), backVis: hanging({ wp: 98, dp: 42, wL: '7 mm', dL: '3 mm', m: '30 kg', hl: true }) }),
+    C('sc6-strip-with-a-hole', 'SC6', 'Strip with a hole', 'What is the stress at the weakest part of this strip?', ['20 MPa', '12 MPa', '30 MPa', '8.6 MPa'], 'At the hole, 20 − 8 = 12 mm of width is left. Area: 12 × 3 = 36 mm². Stress: 720 ÷ 36 = 20 MPa. Ignoring the hole gives 12 MPa.', { f: ['stress'], calc: true, vis: holed(), backVis: holed({ hl: true }) }),
+    C('sc6-double-the-area', 'SC6', 'Double the area', 'The stress in a bar is 24 MPa. An engineer doubles its cross-sectional area. The force stays the same. What is the new stress?', ['12 MPa', '24 MPa', '48 MPa', '6 MPa'], 'The same force is shared over twice as much area, so each square millimetre carries half as much. 24 ÷ 2 = 12 MPa.', { f: ['stress'], calc: true }),
+    C('sc6-set-the-width', 'SC6', 'Set the width', 'This bar is 4 mm thick and is pulled with 600 N. Set its width so the stress is exactly 25 MPa.', [], 'The area must be 600 ÷ 25 = 24 mm². The bar is 4 mm thick, so its width must be 24 ÷ 4 = 6 mm.', { kind: 'dial', chip: 'Set the size', f: ['stress'],
+        min: 2, max: 14, step: 1, start: 11, target: 6, tol: .1, draw: widthBar, fromX: x => (x - WX) / WU, read: v => `Width <b>${v} mm</b>`, instr: 'Drag the bar or use the arrow buttons, then press <b>Check</b>.',
+        ansHTML: '<div class="ans">6 mm wide</div>', backVis: widthBar(6, true).replace('0 0 520 400', '0 100 420 280') }),
+    C('sc6-leos-working', 'SC6', 'Leo’s working', 'Leo has F = 500 N and A = 25 mm². He writes 25 ÷ 500 = 0.05 MPa. What went wrong?', ['He divided area by force. It should be 20 MPa', 'He should have multiplied. It should be 12 500 MPa', 'He used the wrong unit. It should be 0.05 N', 'Nothing. His answer is correct'], 'Stress is force divided by area: 500 ÷ 25 = 20 MPa. A quick check helps: 25 squares sharing 500 N must each carry much more than 0.05 N.', { f: ['stress'] }),
+
+    /* ---------------- STRAIN ---------------- */
+    C('sc7-two-things-compared', 'SC7', 'Two things compared', 'Strain compares two measurements. Which two?', ['How far it stretched and how long it was at the start', 'How far it stretched and how hard it was pulled', 'How hard it was pulled and how thick it is', 'How long it was at the start and how heavy it is'], 'Strain is the change in length compared with the original length. Force and area belong to stress.'),
+    C('sc7-why-no-units', 'SC7', 'Why no units?', 'Stress is measured in MPa, but strain has no units. Why?', ['A length is divided by a length, so the units cancel out', 'Strain is too small to measure', 'Nobody has agreed on a unit for strain', 'Strain is only an estimate'], 'Millimetres divided by millimetres leaves just a number. That is why strain is usually written as a percentage.'),
+    C('sc7-what-5-percent-means', 'SC7', 'What 5% means', 'A strap reaches a strain of 5%. What does that mean?', ['It has stretched by 5% of its original length', 'It has stretched by exactly 5 mm', 'It is 5% of the way to breaking', 'It is now 5% of its original length'], 'Strain is always compared with the original length. A 100 mm strap would stretch 5 mm, but a 200 mm strap would stretch 10 mm.'),
+    C('sc7-two-plastics', 'SC7', 'Two plastics', 'One plastic snaps at 2% strain. Another snaps at 200% strain. What can you say for sure?', ['The first is brittle and the second is ductile', 'The second is stronger than the first', 'The first is tougher than the second', 'Both were pulled with the same force'], 'Breaking strain tells you how far a material stretches before it breaks. It does not tell you the force, so you cannot say which is stronger.'),
+    C('sc7-stress-or-strain', 'SC7', 'Stress or strain?', 'Sort each clue under stress or strain.', [], 'Stress is about force shared over an area. Strain is about how much the length changes.', { kind: 'sort',
+        bins: [['Stress', 'Force and area'], ['Strain', 'Change in length']],
+        items: [['Measured in MPa', 0], ['Goes up if the part is thinner', 0], ['How hard each mm² is working', 0], ['Has no units', 1], ['Needs the original length', 1], ['How stretched the part is', 1]], instr: SORT,
+        ansHTML: '<p class="actext"><b>Stress:</b> measured in MPa, goes up if the part is thinner, how hard each mm² is working.<br><b>Strain:</b> has no units, needs the original length, how stretched the part is.</p>' }),
+
+    C('sc8-stretched-strip', 'SC8', 'Stretched strip', 'A 40 mm strip stretches by 2 mm. What is the strain?', ['5%', '0.05%', '20%', '80%'], '2 ÷ 40 = 0.05. Then 0.05 × 100 = 5%. Leaving it as 0.05% means the last step was missed.', { f: ['strain'], calc: true, vis: V(540, 160, strip(70, 66, 340, 22, 56, { L: '40 mm', dL: '2 mm' })) }),
+    C('sc8-before-and-after', 'SC8', 'Before and after', 'What is the strain in this strip?', ['4%', '104%', '6%', '3.8%'], 'The change in length is 156 − 150 = 6 mm. Then 6 ÷ 150 × 100 = 4%. Divide by the original length, not the new one.', { f: ['strain'], calc: true, vis: V(540, 230, strip(112, 48, 300, 0, 42, { L: '150 mm', name: 'Before', pull: false }) + strip(112, 164, 326, 0, 42, { L: '156 mm', name: 'After' })) }),
+    C('sc8-rope-units', 'SC8', 'Rope units', 'A 2.5 m rope stretches by 50 mm. What is the strain?', ['2%', '20%', '0.02%', '2000%'], 'The units must match first: 2.5 m = 2500 mm. Then 50 ÷ 2500 × 100 = 2%.', { f: ['strain'], calc: true }),
+    C('sc8-work-backwards', 'SC8', 'Work backwards', 'An 80 mm strip has a strain of 5%. How far did it stretch?', ['4 mm', '84 mm', '400 mm', '16 mm'], 'You need 5% of the original length: 0.05 × 80 = 4 mm. The new length would be 84 mm, but the question asks how far it stretched.', { f: ['strain'], calc: true, vis: V(540, 160, strip(70, 66, 340, 24, 56, { L: '80 mm', dL: '?' })), backVis: V(540, 160, strip(70, 66, 340, 24, 56, { L: '80 mm', dL: '4 mm' })) }),
+    C('sc8-stretch-to-10-percent', 'SC8', 'Stretch to 10%', 'This strip starts at 50 mm long. Stretch it until its strain is exactly 10%.', [], '10% of 50 mm is 5 mm, so the strip must reach 50 + 5 = 55 mm. Stretching to 60 mm would be a strain of 20%.', { kind: 'dial', chip: 'Stretch it', f: ['strain'],
+        min: 50, max: 62, step: 1, start: 50, target: 55, tol: .1, draw: (v, d) => stretcher(v, d), fromX: x => (x - SX) / SU, read: v => `Length <b>${v} mm</b>`, instr: 'Drag the strip or use the arrow buttons, then press <b>Check</b>.',
+        ansHTML: '<div class="ans">Stretched to 55 mm</div>', backVis: stretcher(55, true).replace('0 0 520 400', '0 70 520 300') }),
+    C('sc8-zoes-working', 'SC8', 'Zoe’s working', 'A 100 mm strip is stretched to 108 mm. Zoe writes 108 ÷ 100 × 100 = 108% strain. What went wrong?', ['She used the new length instead of the change in length', 'She should have divided 100 by 108', 'She should not have multiplied by 100', 'Nothing. The strain is 108%'], 'The change in length is 8 mm, so the strain is 8 ÷ 100 × 100 = 8%. A strain of 108% would mean it more than doubled in length.', { f: ['strain'] }),
+
+    C('sc9-both-stretch-3-mm', 'SC9', 'Both stretch 3 mm', 'Both strips stretched by 3 mm. Which one has more strain?', ['The 60 mm strip, because 3 mm is a bigger part of its length', 'The 240 mm strip, because it is longer', 'They are equal, because both stretched 3 mm', 'You cannot tell without knowing the force'], '3 ÷ 60 = 5%, but 3 ÷ 240 is only 1.25%. The same stretch matters more on a shorter part.', { vis: V(540, 222, strip(40, 48, 100, 16, 42, { L: '60 mm', dL: '3 mm', div: 4 }) + strip(40, 156, 400, 16, 42, { L: '240 mm', dL: '3 mm', div: 16 })) }),
+    C('sc9-rank-the-strain', 'SC9', 'Rank the strain', 'Put these strips in order from least strain to most strain.', [], 'Compare each stretch with its original length: 2 ÷ 200 = 1%, 1 ÷ 50 = 2%, 3 ÷ 100 = 3% and 1 ÷ 20 = 5%.', { kind: 'order', cols: 1, nums: true, f: ['strain'],
+        seq: ['200 mm strip, stretched 2 mm', '50 mm strip, stretched 1 mm', '100 mm strip, stretched 3 mm', '20 mm strip, stretched 1 mm'], tile: t => nb(t), poolCls: 'pool1', instr: DRAG,
+        ansHTML: '<p class="actext"><b>1%</b> 200 mm strip, stretched 2 mm<br><b>2%</b> 50 mm strip, stretched 1 mm<br><b>3%</b> 100 mm strip, stretched 3 mm<br><b>5%</b> 20 mm strip, stretched 1 mm</p>' }),
+    C('sc9-matching-strain', 'SC9', 'Matching strain', 'A 30 mm link stretches by 1.5 mm. How far must a 90 mm link stretch to have the same strain?', ['4.5 mm', '1.5 mm', '61.5 mm', '0.5 mm'], 'The link is 3 times as long, so it must stretch 3 times as far: 1.5 × 3 = 4.5 mm. Both have a strain of 5%.', { f: ['strain'], calc: true }),
+    C('sc9-kais-claim', 'SC9', 'Kai’s claim', 'Kai says the longer strap has more strain because it stretched further. Is he right?', ['No. The shorter strap has 4% strain and the longer one has 2%', 'No. Both straps have the same strain', 'Yes. 6 mm is more than 3 mm', 'Yes. Longer straps always have more strain'], '6 ÷ 300 = 2% and 3 ÷ 75 = 4%. Kai compared how far they stretched, but forgot to compare that with the original lengths.', { f: ['strain'], vis: V(540, 222, strip(40, 48, 392, 24, 42, { L: '300 mm', dL: '6 mm', div: 16 }) + strip(40, 156, 98, 14, 42, { L: '75 mm', dL: '3 mm', div: 4 })) }),
+    C('sc9-tap-most-strain', 'SC9', 'Tap the most strain', 'Tap the strip with the most strain.', [], 'B: 4 ÷ 40 = 10%. C: 6 ÷ 80 = 7.5%. A: 6 ÷ 120 = 5%. The strip that stretched furthest is not always the one with the most strain.', { kind: 'hotspot', f: ['strain'],
+        hs: { w: 520, h: 420, base: strip(82, 62, 330, 17, 54, { L: '120 mm', dL: '6 mm', div: 12, pull: false }) + strip(82, 200, 110, 14, 54, { L: '40 mm', dL: '4 mm', div: 4, pull: false }) + strip(82, 338, 220, 17, 54, { L: '80 mm', dL: '6 mm', div: 8, pull: false }), spots: [[34, 89, 'A'], [34, 227, 'B'], [34, 365, 'C']] },
+        correct: [1], instr: 'Tap the letter next to a strip.', ansHTML: '<div class="ans">Strip B, with 10% strain</div>' }),
+
+    C('sc10-will-the-link-break', 'SC10', 'Will the link break?', 'This PLA breaks at about 4% strain. A 40 mm link made from it is stretched by 2 mm. Will it break?', ['Yes. The strain is 5%', 'No. The strain is 2%', 'No. The strain is 0.05%', 'Yes. The strain is 20%'], '2 ÷ 40 × 100 = 5%. That is above the breaking strain of 4%, so the link breaks.', { f: ['strain'], calc: true }),
+    C('sc10-longest-safe-stretch', 'SC10', 'Reaching the limit', 'A plastic breaks at 4% strain. How far can a 75 mm link stretch before it breaks?', ['3 mm', '4 mm', '18.75 mm', '0.04 mm'], 'You need 4% of 75 mm: 0.04 × 75 = 3 mm. A stretch of 4 mm would be a strain of about 5.3%.', { f: ['strain'], calc: true }),
+    C('sc10-breaks-or-survives', 'SC10', 'Breaks or survives', 'A plastic breaks at 4% strain. Sort these links.', [], 'Work out each strain. Above 4% breaks: 8%, 5% and 5%. Below 4% survives: 2%, 3% and 3%.', { kind: 'sort', f: ['strain'],
+        bins: [['Breaks', '4% strain or more'], ['Survives', 'Less than 4% strain']],
+        items: [['25 mm, stretched 2 mm', 0], ['20 mm, stretched 1 mm', 0], ['60 mm, stretched 3 mm', 0], ['50 mm, stretched 1 mm', 1], ['100 mm, stretched 3 mm', 1], ['200 mm, stretched 6 mm', 1]], instr: SORT,
+        ansHTML: '<p class="actext"><b>Breaks:</b> 25 mm by 2 mm (8%), 20 mm by 1 mm (5%), 60 mm by 3 mm (5%).<br><b>Survives:</b> 50 mm by 1 mm (2%), 100 mm by 3 mm (3%), 200 mm by 6 mm (3%).</p>' }),
+    C('sc10-two-strips-stretched', 'SC10', 'Two strips stretched', 'Both strips are 50 mm long. A breaks at 4% strain and B breaks at 150%. Both are stretched by 5 mm. What happens?', ['Only A breaks', 'Only B breaks', 'Both break', 'Neither breaks'], '5 ÷ 50 × 100 = 10% strain. That is well past 4%, so A breaks. It is nowhere near 150%, so B survives.', { scene: 'duo', vis: duoSVG() }),
+    C('sc10-stretch-to-breaking', 'SC10', 'Stretch to breaking', 'This plastic breaks at 4% strain. Stretch the 50 mm strip to the exact length where it will break.', [], '4% of 50 mm is 0.04 × 50 = 2 mm, so it breaks at 50 + 2 = 52 mm. A brittle material does not need to stretch far.', { kind: 'dial', chip: 'Stretch it', f: ['strain'],
+        min: 50, max: 58, step: .5, start: 50, target: 52, tol: .1, draw: (v, d) => stretcher(v, d, { bk: 52, name: 'Breaks at 4% strain' }), fromX: x => (x - SX) / SU, read: v => `Length <b>${v} mm</b>`, instr: 'Drag the strip or use the arrow buttons, then press <b>Check</b>.',
+        ansHTML: '<div class="ans">It breaks at 52 mm</div>', backVis: stretcher(52, true, { bk: 52 }).replace('0 0 520 400', '0 70 520 300') }),
+    C('sc10-choose-the-plastic', 'SC10', 'Choose the plastic', 'A clip is 40 mm long and must stretch to 46 mm each time it opens. Which plastic is the safest choice?', ['Plastic D, breaks at 60% strain', 'Plastic A, breaks at 4% strain', 'Plastic B, breaks at 10% strain', 'Plastic C, breaks at 14% strain'], 'The clip stretches by 6 mm, so its strain is 6 ÷ 40 × 100 = 15%. Only plastic D can go past 15% without breaking.', { f: ['strain'] }),
+    C('sc10-save-the-link', 'SC10', 'Save the link', 'A 40 mm link must stretch by 2 mm. It keeps breaking, because its plastic breaks at 4% strain. Which redesign would survive?', ['An 80 mm link', 'A 45 mm link', 'A 30 mm link', 'None. Changing the length makes no difference'], 'The same 2 mm over a longer link means less strain. 2 ÷ 80 = 2.5% survives. 2 ÷ 45 is about 4.4%, which still breaks.', { f: ['strain'] })
+];
+const nb = t => t.replace(/(\d) (mm²|mm|MPa|m|N|kg|cm)(?![a-z])/g, '$1\u00a0$2').replace(/(\d) (\d{3})\b/g, '$1\u00a0$2').replace(/(\S) (÷|×|−) (?=\S)/g, '$1\u00a0$2\u00a0').replace(/ = (?=\d)/g, ' =\u00a0');
+CARDS.forEach(c => { c.q = nb(c.q); c.exp = nb(c.exp); if (!c.pic) c.opts = c.opts.map(nb); if (c.ansHTML && !c.ansHTML.includes('<svg')) c.ansHTML = nb(c.ansHTML); });
+
+/* ========================== Buckles (localStorage) ======================= */
+const PAGE_ID = 'snap-decisions-flashcards';   /* NEVER CHANGE: it namespaces every buckle this page has awarded */
+CARDS.forEach(c => { c.buckles = 1; });
+/* Every ID ever published. Add new IDs here when you publish new cards. Never remove an ID from this list. */
+const RELEASED_IDS = [
+    'sc1-match-the-meanings', 'sc1-strong-or-tough', 'sc1-glass-shelf', 'sc1-opposite-pair',
+    'sc1-hard-to-bend', 'sc1-finish-the-definitions', 'sc2-tap-ductility', 'sc2-toughest-graph',
+    'sc2-most-ductile-curve', 'sc2-watch-the-test', 'sc2-weakest-to-strongest', 'sc2-same-peak-force',
+    'sc2-low-force-but-tough', 'sc2-strong-and-brittle', 'sc3-phone-case', 'sc3-snapped-chalk',
+    'sc3-copper-wire', 'sc3-crowded-footbridge', 'sc3-lift-cable', 'sc3-brittle-or-ductile',
+    'sc3-printed-key-clip', 'sc4-what-each-square-carries', 'sc4-stress-and-pressure', 'sc4-same-pull-two-bars',
+    'sc4-carrying-a-canoe', 'sc4-more-or-less', 'sc4-the-snapping-hook', 'sc5-where-will-it-snap',
+    'sc5-slice-it', 'sc5-sneaky-strip', 'sc5-four-cut-faces', 'sc5-which-way-to-slice',
+    'sc5-thicker-thick-end', 'sc5-steps-to-find-weakness', 'sc6-share-the-force', 'sc6-pick-the-right-sides',
+    'sc6-hanging-mass', 'sc6-strip-with-a-hole', 'sc6-double-the-area', 'sc6-set-the-width',
+    'sc6-leos-working', 'sc7-two-things-compared', 'sc7-why-no-units', 'sc7-what-5-percent-means',
+    'sc7-two-plastics', 'sc7-stress-or-strain', 'sc8-stretched-strip', 'sc8-before-and-after',
+    'sc8-rope-units', 'sc8-work-backwards', 'sc8-stretch-to-10-percent', 'sc8-zoes-working',
+    'sc9-both-stretch-3-mm', 'sc9-rank-the-strain', 'sc9-matching-strain', 'sc9-kais-claim',
+    'sc9-tap-most-strain', 'sc10-will-the-link-break', 'sc10-longest-safe-stretch', 'sc10-breaks-or-survives',
+    'sc10-two-strips-stretched', 'sc10-stretch-to-breaking', 'sc10-choose-the-plastic', 'sc10-save-the-link',
+];
+/* IDs of cards that have been deleted. Keep them here (and in RELEASED_IDS) so they are never reused. */
+const RETIRED_IDS = [];
+/* Only if an ID ever has to change: 'old-id': 'new-id'. Earned buckles are moved across once, never doubled. */
+const ID_ALIASES = {};
+
+/* =========================================================
+   ENGINE
+   ========================================================= */
+let scaleK = 1;
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+function say(html) { cap.innerHTML = `<span class="in">${html}</span>`; }
+function addBtn(t, cls, fn) { const b = el('button', cls, t); b.onclick = fn; btns.appendChild(b); return b; }
+function A(e, kf, o = {}) { const a = e.animate(kf, { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both', ...o }); return a.finished.catch(() => {}); }
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const local = r => { const s = stage.getBoundingClientRect(); return { x: (r.left - s.left) / scaleK, y: (r.top - s.top) / scaleK, w: r.width / scaleK, h: r.height / scaleK }; };
+const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const deckOf = c => LGS.find(l => l.id === c.lg);
+
+/* ---------- sound ---------- */
+let sound = false, actx = null;
+const SPK = on => `<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/>${on ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>'}</svg>`;
+function setSound(on) { sound = on; sndBtn.innerHTML = SPK(on); sndBtn.classList.toggle('on', on); sndBtn.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on'); }
+sndBtn.onclick = () => { setSound(!sound); if (sound) tone([[880, .1]]); };
+function tone(seq) {
+    if (!sound) return;
+    try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        let t = actx.currentTime + .01;
+        seq.forEach(([f, d, type = 'sine', v = .14]) => {
+            const o = actx.createOscillator(), g = actx.createGain();
+            o.type = type; o.frequency.value = f;
+            g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+            o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .03); t += d * .62;
+        });
+    } catch (e) {}
+}
+setSound(false);
+
+const Buckles = {
+    key: 'buckles-shared',
+    ns(id) { return PAGE_ID + ':' + id; },
+    load() { try { const d = JSON.parse(localStorage.getItem(this.key)); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch (e) { return {}; } },
+    save(d) { try { localStorage.setItem(this.key, JSON.stringify(d)); } catch (e) {} },
+    isDone(id) { return !!this.load()[this.ns(id)]; },
+    award(id, n) { const d = this.load(); const k = this.ns(id); if (!d[k]) { d[k] = n; this.save(d); } },
+    total() { return Object.values(this.load()).reduce((a, b) => a + (Number(b) || 0), 0); },
+    migrate() {
+        const d = this.load(); let changed = false;
+        Object.entries(ID_ALIASES).forEach(([from, to]) => {
+            const kf = this.ns(from), kt = this.ns(to);
+            if (d[kf] !== undefined) { if (d[kt] === undefined) d[kt] = d[kf]; delete d[kf]; changed = true; }
+        });
+        if (changed) this.save(d);
+    }
+};
+Buckles.migrate();
+const BK = '<img src="buckle.svg" alt="" onerror="this.style.display=\'none\'">';
+const earnedIn = list => list.filter(c => Buckles.isDone(c.id)).length;
+function refreshCount() { $('#buckleCount').textContent = Buckles.total(); }
+function celebrate(n) {
+    const a = $('#award');
+    $('#awardText').textContent = '+' + n + ' Buckle' + (n > 1 ? 's' : '') + '!';
+    a.classList.remove('hide'); a.classList.add('show');
+    burstConfetti();
+    setTimeout(() => { a.classList.remove('show'); a.classList.add('hide'); setTimeout(() => a.classList.remove('hide'), 360); }, 1100);
+}
+function burstConfetti() {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'confetti-canvas';
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d'), dpr = window.devicePixelRatio || 1;
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+    const colors = ['#ea008a', '#1b1f45', '#f7a8d4', '#c3c6d0'], cx = innerWidth / 2, cy = innerHeight / 2, parts = [];
+    for (let i = 0; i < 150; i++) {
+        const angle = Math.random() * Math.PI * 2, speed = 4 + Math.random() * 10;
+        parts.push({ x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 4, size: 5 + Math.random() * 7,
+            color: colors[Math.floor(Math.random() * colors.length)], rot: Math.random() * Math.PI, vrot: (Math.random() - .5) * .3, life: 0 });
+    }
+    const gravity = 0.22, drag = 0.992; let frame = 0;
+    (function tick() {
+        frame++;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        parts.forEach(p => {
+            p.vx *= drag; p.vy = p.vy * drag + gravity; p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life++;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.max(0, 1 - p.life / 95);
+            ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+        });
+        if (frame < 95) requestAnimationFrame(tick); else canvas.remove();
+    })();
+}
+
+/* =========================================================
+   SCREENS
+   ========================================================= */
+let screen = 'home', S = null;
+function clearAll() { content.innerHTML = ''; btns.innerHTML = ''; document.querySelectorAll('.pt,.plus,.shock').forEach(e => e.remove()); }
+
+function home() {
+    screen = 'home'; S = null; clearAll();
+    counter.innerHTML = `<span><b>${CARDS.length}</b> cards</span>`;
+    progress.style.width = '0';
+    const g = el('div', 'decks');
+    LGS.forEach((lg, i) => {
+        const cs = CARDS.filter(c => c.lg === lg.id), n = cs.length;
+        const b = el('button', 'deck', `<div class="dface">${ICON[lg.id]}<div class="dcode">${lg.short}</div><div class="dmeta"><span>${lg.sc[0]} to ${lg.sc[lg.sc.length - 1]}</span><span>${n} cards</span></div><div class="bkmeta">${BK}${earnedIn(cs)} <span>/ ${n} buckles</span></div></div>`);
+        b.onclick = () => deckScreen(lg);
+        g.appendChild(b);
+        A(b, [{ opacity: 0, transform: 'translateY(60px) rotate(4deg)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 80 + i * 90 });
+    });
+    content.appendChild(g);
+    say('Choose a topic to see its success criteria.');
+    addBtn('Mix all topics', 'btn2', () => start(CARDS, 'All topics'));
+}
+
+function deckScreen(lg) {
+    screen = 'deck'; clearAll();
+    counter.innerHTML = `<b>${lg.short}</b>`;
+    const sel = new Set(lg.sc);
+    const wrap = el('div', 'dscreen');
+    const left = el('div', 'deck', `<div class="dface">${ICON[lg.id]}<div class="dcode">${lg.short}</div><div class="dstate">${lg.text}</div></div>`);
+    const right = el('div', 'sccol');
+    const head = el('div', 'sch', '<span>Success criteria</span>');
+    const allBtn = el('button', '', 'Select all'); head.appendChild(allBtn);
+    const list = el('div', 'sclist');
+    const rows = lg.sc.map(sc => {
+        const cs = CARDS.filter(c => c.sc === sc), n = cs.length;
+        const r = el('button', 'scrow on', `<span class="box">${TICK}</span><span class="code">${sc}</span><span>${SCT[sc]}</span><span class="n">${n} cards</span><span class="bk">${BK}${earnedIn(cs)}/${n}</span>`);
+        r.setAttribute('aria-pressed', 'true');
+        r.onclick = () => { sel.has(sc) ? sel.delete(sc) : sel.add(sc); r.classList.toggle('on', sel.has(sc)); r.setAttribute('aria-pressed', sel.has(sc)); upd(); };
+        list.appendChild(r); return r;
+    });
+    allBtn.onclick = () => { lg.sc.forEach(s => sel.add(s)); rows.forEach(r => { r.classList.add('on'); r.setAttribute('aria-pressed', 'true'); }); upd(); };
+    right.append(head, list); wrap.append(left, right); content.appendChild(wrap);
+    A(left, [{ opacity: 0, transform: 'translateX(-40px) rotate(-3deg)' }, { opacity: 1, transform: 'none' }], { duration: 550 });
+    rows.forEach((r, i) => A(r, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 120 + i * 45, fill: 'backwards' }));
+    say('Tap a success criterion to leave it out, then press <b>Start</b>.');
+    addBtn('Back', 'btn2', home);
+    const go = addBtn('', 'next', () => start(CARDS.filter(c => sel.has(c.sc)), lg.short));
+    function upd() { const n = CARDS.filter(c => sel.has(c.sc)).length; go.textContent = n ? `Start ${n} cards` : 'Start'; go.disabled = !n; }
+    upd();
+}
+
+/* ---------- play ---------- */
+function start(cards, label) {
+    screen = 'play'; clearAll();
+    S = { label, all: cards.slice(), cards: shuffle(cards), i: 0, res: [], newBk: 0, streak: 0, got: 0, rev: 0, tok: Math.random(), locked: true, busy: false };
+    counter.innerHTML = `<div class="piles"><div class="pile" id="pGot"><i></i><b>0</b>Got it</div><div class="pile rv" id="pRev"><i></i><b>0</b>Revise</div></div><div class="divv"></div><span id="cnum"></span>`;
+    const play = el('div', 'play');
+    const cw = el('div', 'cwrap');
+    const opts = el('div', 'optcol');
+    play.append(cw, opts); content.appendChild(play);
+    S.cw = cw; S.optcol = opts;
+    for (let k = 3; k >= 1; k--) { const s = el('div', 'stk'); s.style.transform = `translate(${k * 7}px, ${k * 7}px)`; s.dataset.k = k; cw.appendChild(s); }
+    deal();
+}
+function stackUpdate() {
+    const left = S.cards.length - S.i - 1;
+    S.cw.querySelectorAll('.stk').forEach(s => { const k = +s.dataset.k; s.style.opacity = k <= left ? 1 : 0; });
+}
+const KTYPE = { order: 'Put in order', sort: 'Sort', hotspot: 'Tap the diagram', cloze: 'Fill the gaps' };
+const typeOf = c => c.chip ? c.chip : c.match ? 'Match' : c.kind ? KTYPE[c.kind] : c.scene ? 'Predict' : c.pic ? 'Pick the picture' : c.calc ? 'Calculate' : c.vis ? 'Read the diagram' : 'Think it through';
+const hasKZ = c => c.kind === 'order' || c.kind === 'sort' || c.kind === 'cloze';
+const fHTML = c => (c.f || []).map(k => FORMULA[k]).join('');
+function frontHTML(c) {
+    const body = hasKZ(c) ? `<div class="fvis kz kz-${c.kind}"></div>` : c.vis ? `<div class="fvis">${c.vis}${c.scene ? `<button class="replay" aria-label="Replay">${REPLAY}<span>Replay</span></button>` : ''}</div>` : `<div class="ghost">${c.sc}</div>`;
+    return `<div class="fmeta"><span class="sctag">${c.sc}</span><span class="tchip">${typeOf(c)}</span>${Buckles.isDone(c.id) ? `<span class="bkchip">${BK}Earned</span>` : ''}<span class="lgc">${deckOf(c).short}</span></div><div class="fq">${c.q}</div>${fHTML(c)}${body}`;
+}
+function backHTML(c, ok) {
+    const ans = c.ansHTML || (c.pic ? `<div class="apic">${c.opts[c.ans]}</div>` : `<div class="ans">${c.opts[c.ans]}</div>`);
+    const bv = c.backVis || (c.vis && !c.pic ? c.vis : '');
+    const vis = bv ? `<div class="bvis">${bv}</div>` : '';
+    const plain = !bv && !c.pic && (!c.ansHTML || c.kind === 'hotspot');
+    return `<div class="bhead ${ok ? 'ok' : 'no'}">${ok ? TICK : CROSS}<span>${ok ? 'Correct' : 'Not quite'}</span><span class="bsc">${c.sc}</span></div>${plain ? `<div class="ghost">${c.sc}</div>` : ''}<div class="bbody${plain ? ' nov' : bv ? '' : ' roomy'}"><div class="alab">${ok ? 'Answer' : 'The answer is'}</div>${ans}<p class="exp">${c.exp}</p>${vis}</div>`;
+}
+function deal() {
+    const c = S.cur = S.cards[S.i]; S.locked = true; S.ctl = null; S.sc = null; S.refresh = null;
+    document.getElementById('cnum').innerHTML = `Card <b>${S.i + 1}</b> / ${S.cards.length}`;
+    progress.style.width = (S.i / S.cards.length * 100) + '%';
+    stackUpdate();
+    const card = el('div', 'card');
+    card.innerHTML = `<div class="face front${c.vis || hasKZ(c) ? '' : ' t'}${c.f ? ' hasf' : ''}">${frontHTML(c)}</div><div class="face back pat">${PATTERN}<div class="pcode">${deckOf(c).short}</div></div>`;
+    S.cw.appendChild(card); S.card = card;
+    A(card, [
+        { transform: 'translate(21px, 21px) rotateY(180deg) scale(1)' },
+        { transform: 'translate(-8px, -22px) rotateY(90deg) scale(1.04)', offset: .45 },
+        { transform: 'translate(0px, 0px) rotateY(0deg) scale(1)' }
+    ], { duration: 720 });
+    tone([[520, .07, 'triangle', .05]]);
+    S.optcol.innerHTML = ''; S.optcol.style.height = '100%';
+    btns.innerHTML = '';
+    addBtn('Topics', 'btn2', home);
+    const front = card.querySelector('.front');
+    const earned = Buckles.isDone(c.id) ? ' You’ve already earned this buckle.' : '';
+    if (c.kind) {
+        S.ctl = KIND[c.kind](c, front, S.optcol);
+        S.els = [...S.optcol.children];
+        S.els.forEach((b, j) => A(b, [{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 380 + j * 70, fill: 'backwards' }));
+        if (S.ctl.check) {
+            const cb = addBtn('Check', 'next', () => {
+                if (!S || S.locked || !S.ctl.ready()) return;
+                S.locked = true; cb.disabled = true;
+                const r = S.ctl.check();
+                finishKind(r.ok, r.anchor, r.delay || 1100);
+            });
+            cb.id = 'chk';
+            S.refresh = () => { cb.disabled = !S.ctl.ready(); };
+            S.refresh();
+        }
+        say(c.instr + earned);
+    } else {
+        S.order = c.ordered ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]);
+        const box = el('div', 'opts');
+        let grid = box;
+        if (c.pic) { grid = el('div', 'pgrid'); box.appendChild(grid); }
+        const short = !c.pic && c.opts.every(o => o.length < 18);
+        S.els = S.order.map((oi, j) => {
+            const b = el('button', c.pic ? 'pcard' : 'opt' + (short ? ' short' : ''), c.pic ? `<span class="l">${'1234'[j]}</span>${c.opts[oi]}` : `<span class="l">${'1234'[j]}</span><span>${c.opts[oi]}</span>`);
+            if (c.pic) b.setAttribute('aria-label', 'Picture ' + (j + 1));
+            b.onclick = () => choose(j);
+            b.style.opacity = 0;
+            grid.appendChild(b);
+            A(b, [{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 380 + j * 70, fill: 'none' }).then(() => { b.style.opacity = ''; });
+            return b;
+        });
+        S.optcol.appendChild(box);
+        say((c.scene ? c.instr || 'Watch the model, then choose your prediction. Press <b>Replay</b> to watch again.' : 'Choose the best answer. You can also press <b>1</b> to <b>4</b> on the keyboard.') + earned);
+    }
+    if (c.scene) {
+        const sv = front.querySelector('.fvis svg'), ctl = SCENE[c.scene](sv);
+        S.sc = ctl;
+        setTimeout(() => { if (S && S.cur === c) ctl.intro(); }, 760);
+        front.querySelector('.replay').onclick = () => ctl.intro();
+    }
+    setTimeout(() => { if (S && S.cur === c) S.locked = false; }, 450);
+}
+const PRAISE = ['Nailed it.', 'Spot on.', 'Great thinking.', 'That’s it.', 'Exactly right.', 'Too easy.', 'Brilliant.'];
+function choose(j) {
+    if (!S || S.locked || S.cur.kind) return;
+    S.locked = true;
+    const c = S.cur, ok = S.order[j] === c.ans, b = S.els[j];
+    S.els.forEach((e, k) => {
+        e.disabled = true; e.style.opacity = '';
+        if (k === j) { e.classList.add(ok ? 'right' : 'wrong'); if (ok) e.querySelector('.l').innerHTML = TICK; }
+        else if (S.order[k] === c.ans) e.classList.add('reveal');
+        else e.classList.add('dim');
+    });
+    resolve(ok, b);
+}
+function finishKind(ok, anchor, delay) {
+    const c = S.cur, tok = S.tok;
+    if (ok && Buckles.isDone(c.id)) { const r = local(anchor.getBoundingClientRect()); burst(r.x + r.w / 2, r.y + r.h / 2, 26); tone([[784, .11], [1175, .24]]); }
+    setTimeout(() => { if (S && S.tok === tok && S.cur === c) resolve(ok, anchor, true); }, delay);
+}
+function resolve(ok, b, quiet) {
+    const c = S.cur;
+    S.res.push({ c, ok });
+    const back = S.card.querySelector('.back');
+    back.className = 'face back';
+    back.innerHTML = backHTML(c, ok);
+    A(S.card, [
+        { transform: 'translate(0px, 0px) rotateY(0deg) scale(1)' },
+        { transform: 'translate(0px, -14px) rotateY(-90deg) scale(1.04)', offset: .5 },
+        { transform: 'translate(0px, 0px) rotateY(-180deg) scale(1)' }
+    ], { duration: 640 });
+    if (c.scene) { const sv = back.querySelector('.bvis svg'); if (sv) { const ctl = SCENE[c.scene](sv); setTimeout(() => { if (S && S.cur === c) ctl.outcome(); }, 650); } }
+    if (ok) {
+        S.streak++;
+        const r = local(b.getBoundingClientRect());
+        const fresh = !Buckles.isDone(c.id);
+        if (fresh) { Buckles.award(c.id, c.buckles); refreshCount(); celebrate(c.buckles); S.newBk++; tone([[784, .1], [988, .1], [1319, .26]]); }
+        else if (!quiet) { burst(r.x + r.w / 2, r.y + r.h / 2, S.streak >= 3 ? 34 : 24); tone(S.streak >= 3 ? [[784, .1], [988, .1], [1319, .26]] : [[784, .11], [1175, .24]]); }
+        if (!fresh || S.streak >= 3) plusOne(r.x + r.w / 2, r.y - 10, S.streak >= 3 ? `${S.streak} in a row` : '+1');
+        if (!quiet) A(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 360, fill: 'none' });
+        say(`<b>${PRAISE[Math.floor(Math.random() * PRAISE.length)]}</b> ${fresh ? 'You earned a buckle.' : S.streak >= 3 ? `That’s ${S.streak} in a row.` : 'You’ve already earned this buckle.'}`);
+    } else {
+        S.streak = 0;
+        tone([[196, .22, 'triangle', .1]]);
+        say('<b class="no">Not quite.</b> Read the answer card so it sticks next time.');
+    }
+    btns.innerHTML = '';
+    addBtn('Topics', 'btn2', home);
+    const nx = addBtn(S.i === S.cards.length - 1 ? 'See results' : 'Next card', 'next', next);
+    nx.classList.add('pop-in');
+    setTimeout(() => nx.focus({ preventScroll: true }), 50);
+}
+
+/* ---------- drag and drop: drag a tile, or tap it ---------- */
+function dnd(pool, zones, onChange, o = {}) {
+    let sel = null;
+    const all = () => [pool, ...zones];
+    const zoneOf = t => all().find(z => z.box.contains(t));
+    const armAll = on => zones.forEach(z => z.el.classList.toggle('armed', on));
+    const deselect = () => { if (sel) sel.classList.remove('sel'); sel = null; armAll(false); };
+    function moveTo(t, z) {
+        t.style.transform = ''; t.classList.remove('wrong', 'drag');
+        z.box.appendChild(t);
+        A(t, [{ transform: 'scale(.82)' }, { transform: 'scale(1.06)', offset: .6 }, { transform: 'scale(1)' }], { duration: 300, fill: 'none' });
+        tone([[660, .05, 'triangle', .05]]);
+        deselect(); onChange();
+    }
+    function put(t, z) {
+        if (zoneOf(t) === z) { t.style.transform = ''; return; }
+        if (z.cap === 1) { const ex = z.box.querySelector('.tile'); if (ex) moveTo(ex, pool); }
+        moveTo(t, z);
+    }
+    const hit = (x, y) => all().find(z => { const r = z.el.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+    zones.forEach(z => z.el.addEventListener('click', () => { if (sel && S && !S.locked) put(sel, z); }));
+    function tile(html, key, cls = '') {
+        const t = el('span', 'tile ' + cls, html);
+        t.k = key; t.tabIndex = 0; t.setAttribute('role', 'button');
+        const tap = () => {
+            if (!S || S.locked) return;
+            if (zoneOf(t) !== pool) { put(t, pool); return; }
+            if (o.auto) { const e = zones.find(z => !z.box.querySelector('.tile')); if (e) put(t, e); return; }
+            if (sel === t) { deselect(); return; }
+            deselect(); sel = t; t.classList.add('sel'); armAll(true);
+        };
+        t.addEventListener('click', e => e.stopPropagation());
+        t.addEventListener('pointerdown', e => {
+            if (!S || S.locked || e.button > 0) return;
+            e.preventDefault(); e.stopPropagation();
+            if (zoneOf(t) !== pool) { put(t, pool); return; }
+            t.setPointerCapture(e.pointerId);
+            const sx = e.clientX, sy = e.clientY; let moved = false;
+            const move = ev => {
+                const dx = ev.clientX - sx, dy = ev.clientY - sy;
+                if (!moved && Math.hypot(dx, dy) > 6) { moved = true; t.classList.add('drag'); deselect(); }
+                if (!moved) return;
+                t.style.transform = `translate(${dx / scaleK}px, ${dy / scaleK}px) rotate(-3deg) scale(1.05)`;
+                const h = hit(ev.clientX, ev.clientY);
+                all().forEach(z => z.el.classList.toggle('hover', z === h && z !== pool));
+            };
+            const up = ev => {
+                t.removeEventListener('pointermove', move); t.removeEventListener('pointerup', up); t.removeEventListener('pointercancel', up);
+                all().forEach(z => z.el.classList.remove('hover'));
+                if (!moved) { tap(); return; }
+                t.classList.remove('drag');
+                const h = hit(ev.clientX, ev.clientY);
+                if (h && h !== pool) put(t, h); else { t.style.transform = ''; }
+            };
+            t.addEventListener('pointermove', move); t.addEventListener('pointerup', up); t.addEventListener('pointercancel', up);
+        });
+        t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); tap(); } });
+        return t;
+    }
+    return { tile };
+}
+const KIND = {
+    order(c, front, col) {
+        const kz = front.querySelector('.kz');
+        kz.innerHTML = `${c.ordTop ? `<div class="ordtop">${c.ordTop}</div>` : ''}<div class="ogrid${c.cols === 1 ? ' rows' : ''}${c.nums ? ' nums' : ''}" style="grid-template-columns:repeat(${c.cols}, minmax(0, 1fr))"></div>`;
+        const grid = kz.querySelector('.ogrid');
+        const slots = c.seq.map((k, i) => { const s = el('div', 'slot', `<b>${c.slotLab ? c.slotLab[i] : i + 1}</b><div class="sb"></div>`); grid.appendChild(s); return s; });
+        const pool = el('div', 'pool ' + (c.poolCls || '')); col.appendChild(pool);
+        const zones = slots.map(s => ({ el: s, box: s.querySelector('.sb'), cap: 1 }));
+        const D = dnd({ el: pool, box: pool }, zones, () => S.refresh && S.refresh(), { auto: true });
+        shuffle(c.seq).forEach(k => pool.appendChild(D.tile(c.tile(k), k, c.tileCls || '')));
+        return {
+            ready: () => !pool.querySelector('.tile'),
+            check() {
+                let ok = true;
+                zones.forEach((z, i) => { const t = z.box.querySelector('.tile'); const r = t.k === c.seq[i]; t.classList.add(r ? 'right' : 'wrong'); if (!r) ok = false; });
+                return { ok, anchor: grid };
+            }
+        };
+    },
+    sort(c, front, col) {
+        const kz = front.querySelector('.kz');
+        kz.innerHTML = `<div class="bins">${c.bins.map((b, i) => `<div class="bin${i ? '' : ' pk'}"><h3>${b[0]}</h3><div class="sub">${b[1]}</div><div class="area"></div></div>`).join('')}</div>`;
+        const bins = [...kz.querySelectorAll('.bin')];
+        const pool = el('div', 'pool pool2'); col.appendChild(pool);
+        const zones = bins.map((b, i) => ({ el: b, box: b.querySelector('.area'), cap: Infinity, key: i }));
+        const D = dnd({ el: pool, box: pool }, zones, () => S.refresh && S.refresh());
+        shuffle(c.items).forEach(([html, k]) => pool.appendChild(D.tile(nb(html), k, 'stile')));
+        return {
+            ready: () => !pool.querySelector('.tile'),
+            check() {
+                let ok = true;
+                zones.forEach(z => z.box.querySelectorAll('.tile').forEach(t => { const r = t.k === z.key; t.classList.add(r ? 'right' : 'wrong'); if (!r) ok = false; }));
+                return { ok, anchor: kz };
+            }
+        };
+    },
+    cloze(c, front, col) {
+        const kz = front.querySelector('.kz');
+        let i = 0;
+        kz.innerHTML = `<p class="ctext">${nb(c.text).replace(/\[\](\.?)/g, (m, p) => `<span style="white-space:nowrap"><span class="blank" data-i="${i++}"><span class="bb"></span></span>${p}</span>`)}</p>`;
+        const blanks = [...kz.querySelectorAll('.blank')];
+        const pool = el('div', 'pool'); col.appendChild(pool);
+        const zones = blanks.map(b => ({ el: b, box: b.querySelector('.bb'), cap: 1 }));
+        const D = dnd({ el: pool, box: pool }, zones, () => S.refresh && S.refresh(), { auto: true });
+        shuffle(c.bank).forEach(w => pool.appendChild(D.tile(w, w, 'wtile')));
+        return {
+            ready: () => zones.every(z => z.box.querySelector('.tile')),
+            check() {
+                let ok = true;
+                zones.forEach((z, k) => { const t = z.box.querySelector('.tile'); const r = t.k === c.answers[k]; t.classList.add(r ? 'right' : 'wrong'); if (!r) ok = false; });
+                return { ok, anchor: kz };
+            }
+        };
+    },
+    /* a model with one adjustable value: drag it, hold an arrow button, or use the arrow keys */
+    dial(c, front, col) {
+        const w = el('div', 'hsw dialw');
+        w.innerHTML = `<div class="spbtns"><button class="sbtn" data-d="-1" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="rd"></span><button class="sbtn" data-d="1" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+        col.appendChild(w);
+        const bar = w.querySelector('.spbtns'), rd = w.querySelector('.rd');
+        const holder = el('div'); holder.innerHTML = c.draw(c.start, false);
+        const svg = holder.firstElementChild; w.insertBefore(svg, bar);
+        let v = c.start, touched = false, over = false, hold = 0;
+        const paint = done => { const t = el('div'); t.innerHTML = c.draw(v, done); svg.innerHTML = t.firstElementChild.innerHTML; rd.innerHTML = c.read(v); };
+        rd.innerHTML = c.read(v);
+        const set = n => {
+            if (over || !S || S.locked) return;
+            n = Math.max(c.min, Math.min(c.max, Math.round(n / c.step) * c.step));
+            if (n === v) return;
+            v = n; touched = true; paint(false); if (S.refresh) S.refresh();
+        };
+        const toX = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return p.x; };
+        svg.addEventListener('pointerdown', e => {
+            if (over || !S || S.locked) return;
+            e.preventDefault(); svg.setPointerCapture(e.pointerId); w.classList.add('grab'); set(c.fromX(toX(e)));
+            const mv = ev => set(c.fromX(toX(ev)));
+            const up = () => { svg.removeEventListener('pointermove', mv); svg.removeEventListener('pointerup', up); svg.removeEventListener('pointercancel', up); w.classList.remove('grab'); };
+            svg.addEventListener('pointermove', mv); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+        });
+        w.querySelectorAll('.sbtn').forEach(b => {
+            const d = +b.dataset.d; let t = 0;
+            const stop = () => { hold = 0; clearTimeout(t); };
+            const loop = first => { if (!hold || !document.body.contains(b)) return; set(v + d * c.step); t = setTimeout(loop, first === true ? 380 : 90); };
+            b.addEventListener('pointerdown', e => { e.preventDefault(); stop(); hold = d; loop(true); });
+            ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, stop));
+            b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(v + d * c.step); } });
+        });
+        return {
+            nudge: d => set(v + d * c.step),
+            ready: () => touched,
+            check() { over = true; hold = 0; w.classList.add('done'); paint(true); return { ok: Math.abs(v - c.target) <= c.tol, anchor: svg, delay: 1900 }; }
+        };
+    },
+    hotspot(c, front, col) {
+        const w = el('div', 'hsw', hsSVG(c.hs)); col.appendChild(w);
+        const svg = w.querySelector('svg');
+        svg.querySelectorAll('.hs').forEach(g => {
+            const go = () => {
+                if (!S || S.locked) return;
+                S.locked = true;
+                const k = +g.dataset.k, ok = c.correct.includes(k);
+                svg.classList.add('done');
+                svg.querySelectorAll('.hs').forEach(h => { const kk = +h.dataset.k; if (c.correct.includes(kk)) h.classList.add('good'); else if (h !== g) h.classList.add('off'); });
+                g.classList.add(ok ? 'good' : 'bad');
+                finishKind(ok, g, 1300);
+            };
+            g.addEventListener('click', go);
+            g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        });
+        return {};
+    }
+};
+
+async function next() {
+    if (!S || S.busy || !S.locked) return;
+    S.busy = true;
+    const tok = S.tok, last = S.res[S.res.length - 1], pile = document.getElementById(last.ok ? 'pGot' : 'pRev');
+    const pr = local(pile.querySelector('i').getBoundingClientRect()), cr = local(S.card.getBoundingClientRect());
+    const dx = pr.x + pr.w / 2 - (cr.x + cr.w / 2), dy = pr.y + pr.h / 2 - (cr.y + cr.h / 2);
+    btns.querySelectorAll('button').forEach(b => b.disabled = true);
+    S.els.forEach((e, k) => A(e, [{ opacity: getComputedStyle(e).opacity, transform: 'none' }, { opacity: 0, transform: 'translateX(-20px)' }], { duration: 260, delay: k * 30 }));
+    const card = S.card;
+    await A(card, [
+        { transform: 'translate(0px, 0px) rotateY(-180deg) scale(1) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) rotateY(-180deg) scale(.05) rotate(${last.ok ? -14 : 14}deg)`, opacity: .7 }
+    ], { duration: 560, easing: 'cubic-bezier(.55,0,.8,.45)' });
+    if (!S || S.tok !== tok) return;
+    card.remove();
+    if (last.ok) S.got++; else S.rev++;
+    const num = pile.querySelector('b'); num.textContent = last.ok ? S.got : S.rev;
+    A(pile, [{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 380, fill: 'none' });
+    if (last.ok) burst(pr.x + pr.w / 2, pr.y + pr.h / 2, 10, 70);
+    S.i++;
+    S.busy = false;
+    if (S.i >= S.cards.length) results(); else deal();
+}
+
+/* ---------- feedback effects ---------- */
+function burst(x, y, n = 24, spread = 130) {
+    const sh = el('div', 'shock'); sh.style.cssText = `left:${x - 20}px;top:${y - 20}px;width:40px;height:40px`; stage.appendChild(sh);
+    A(sh, [{ transform: 'scale(.3)', opacity: 1 }, { transform: `scale(${spread / 22})`, opacity: 0 }], { duration: 600, easing: 'cubic-bezier(.1,.7,.3,1)' }).then(() => sh.remove());
+    for (let i = 0; i < n; i++) {
+        const p = el('i', 'pt'), sz = 7 + Math.random() * 9, a = Math.random() * Math.PI * 2, d = spread * (.45 + Math.random() * .75), col = [PK, PK, NV, '#ff7cc4'][i % 4];
+        const star = i % 5 === 0, round = i % 3 === 0;
+        p.style.cssText = `left:${x - sz / 2}px;top:${y - sz / 2}px;width:${star ? sz * 1.7 : sz}px;height:${star ? sz * 1.7 : sz}px;background:${col};border-radius:${round && !star ? '50%' : '2px'};${star ? 'clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)' : ''}`;
+        stage.appendChild(p);
+        A(p, [{ transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 50}px) rotate(${(Math.random() - .5) * 600}deg) scale(.3)`, opacity: 0 }],
+            { duration: 700 + Math.random() * 450, easing: 'cubic-bezier(.12,.7,.3,1)' }).then(() => p.remove());
+    }
+}
+function plusOne(x, y, t) {
+    const p = el('div', 'plus', t); stage.appendChild(p); p.style.left = (x - p.offsetWidth / 2) + 'px'; p.style.top = y + 'px';
+    A(p, [{ transform: 'translateY(10px) scale(.6)', opacity: 0 }, { transform: 'translateY(-26px) scale(1.1)', opacity: 1, offset: .3 }, { transform: 'translateY(-70px) scale(1)', opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.2,.8,.2,1)' }).then(() => p.remove());
+}
+
+/* ---------- results ---------- */
+const scNum = s => +s.slice(2);
+function results() {
+    screen = 'results'; clearAll();
+    const res = S.res, N = res.length, n = res.filter(r => r.ok).length;
+    counter.innerHTML = `<span><b>${S.label}</b> complete</span>`;
+    progress.style.width = '100%';
+    const wrap = el('div', 'res');
+    const left = el('div', 'rleft');
+    const C2 = 2 * Math.PI * 84;
+    left.innerHTML = `<div class="ringw"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" fill="none" stroke="${LT}" stroke-width="18"/><circle class="rg" cx="100" cy="100" r="84" fill="none" stroke="${PK}" stroke-width="18" stroke-dasharray="${C2.toFixed(1)}" stroke-dashoffset="${C2.toFixed(1)}"/></svg><div class="rnum"><b id="rn">0</b><span>/ ${N}</span></div></div><div class="rlab">Cards correct</div><div class="rbk">${BK}<b>${earnedIn(S.all)} / ${S.all.length}</b><span>Buckles${S.newBk ? ` (+${S.newBk} new)` : ''}</span></div>`;
+    const missed = res.filter(r => !r.ok).map(r => r.c);
+    if (missed.length) { const b = el('button', 'next', `Revise ${missed.length} missed card${missed.length > 1 ? 's' : ''}`); b.onclick = () => start(missed, 'Revision'); left.appendChild(b); }
+    const ag = el('button', 'btn2', 'Play these cards again'); ag.onclick = () => start(S.all, S.label); left.appendChild(ag);
+    const hm = el('button', 'btn2', 'Choose another topic'); hm.onclick = home; left.appendChild(hm);
+
+    const scs = [...new Set(res.map(r => r.c.sc))].sort((a, b) => scNum(a) - scNum(b));
+    const compact = scs.length > 4;
+    const right = el('div', 'rright');
+    right.innerHTML = `<div class="rhead"><span>Your cards by success criterion</span><i><span class="chip y">${TICK}Correct</span><span class="chip n">${CROSS}Revise</span></i></div>`;
+    const list = el('div', 'rlist' + (compact ? ' two' : ''));
+    const blocks = scs.map(sc => {
+        const rs = res.filter(r => r.c.sc === sc).sort((a, b) => b.ok - a.ok), k = rs.filter(r => r.ok).length, f = k / rs.length;
+        const tag = f === 1 ? '<span class="tag sec">Secure</span>' : f >= .5 ? '<span class="tag near">Nearly</span>' : '<span class="tag rev">Revise</span>';
+        const chips = rs.map(r => compact && r.ok ? `<span class="chip y dot" title="${r.c.label}">${TICK}</span>` : `<span class="chip ${r.ok ? 'y' : 'n'}">${r.ok ? TICK : CROSS}${r.c.label}</span>`).join('');
+        const b = el('div', 'rblock', `<div class="rbh"><span class="rsc">${sc}</span>${tag}<b>${k} / ${rs.length}</b></div>${compact ? '' : `<div class="rtx">${SCT[sc]}</div>`}<div class="chips">${chips}</div>`);
+        list.appendChild(b); return b;
+    });
+    right.appendChild(list);
+    wrap.append(left, right); content.appendChild(wrap);
+    let rsz = 1;
+    while (list.scrollHeight > list.clientHeight + 1 && rsz > .72) { rsz -= .03; list.style.setProperty('--rs', rsz.toFixed(2)); }
+    blocks.forEach((b, i) => A(b, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 250 + i * 60, fill: 'backwards' }));
+    say('Take a screenshot of this screen and paste it into Stile as evidence of your work.');
+    const ring = left.querySelector('.rg'), frac = N ? n / N : 0;
+    A(ring, [{ strokeDashoffset: C2 }, { strokeDashoffset: C2 * (1 - frac) }], { duration: 1300, delay: 200, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    const rn = left.querySelector('#rn'), t0 = performance.now() + 200, tok = S.tok;
+    const tick = t => { if (!S || S.tok !== tok || screen !== 'results') return; const k = Math.max(0, Math.min(1, (t - t0) / 1300)); rn.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); else if (frac >= .8) ringCelebrate(); };
+    requestAnimationFrame(tick);
+    tone([[523, .1], [659, .1], [784, .1], [1047, .3]]);
+}
+function ringCelebrate() {
+    const r = local(document.querySelector('.ringw').getBoundingClientRect());
+    burst(r.x + r.w / 2, r.y + r.h / 2, 40, 200);
+}
+
+/* keyboard: 1 to 4 for options, left and right arrows for adjustable models */
+document.addEventListener('keydown', e => {
+    if (screen !== 'play' || !S) return;
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && S.ctl && S.ctl.nudge) { e.preventDefault(); S.ctl.nudge(e.key === 'ArrowLeft' ? -1 : 1); return; }
+    const k = '1234'.indexOf(e.key);
+    if (k >= 0 && !S.locked && e.key.length === 1) { e.preventDefault(); choose(k); }
+});
+
+/* ---------- scale to window ---------- */
+function fit() {
+    scaleK = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = `scale(${scaleK})`;
+    stage.style.margin = `${(720 * scaleK - 720) / 2}px ${(1280 * scaleK - 1280) / 2}px`;
+}
+window.addEventListener('resize', fit);
+fit();
+/* ---------- data check: runs on every load and reports problems before students find them ---------- */
+function validateCards() {
+    const err = [], warn = [], seen = new Map(), labels = new Set(), idRx = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+    const released = new Set(RELEASED_IDS), retired = new Set(RETIRED_IDS);
+    CARDS.forEach((c, i) => {
+        const at = `Card ${i + 1} (${c.id || 'no id'})`;
+        if (typeof c.id !== 'string' || !idRx.test(c.id)) err.push(`${at}: the ID must use lowercase letters, numbers and hyphens only.`);
+        if (seen.has(c.id)) err.push(`${at}: duplicate ID, also used by card ${seen.get(c.id) + 1}. Both would share one buckle.`); else seen.set(c.id, i);
+        if (retired.has(c.id)) err.push(`${at}: this ID was retired and must not be reused. Choose a new ID.`);
+        if (!released.has(c.id)) warn.push(`${at}: new ID. Add '${c.id}' to RELEASED_IDS when you publish this card.`);
+        if (!SCT[c.sc] || !LGOF[c.sc]) err.push(`${at}: ${c.sc} is not listed in SCT and LGS.`);
+        if (!c.label || !c.q || !c.exp) err.push(`${at}: label, question and explanation are all required.`);
+        (c.f || []).forEach(k => { if (!FORMULA[k]) err.push(`${at}: unknown formula "${k}".`); });
+        const lk = c.sc + '|' + c.label; if (labels.has(lk)) warn.push(`${at}: another ${c.sc} card has the label "${c.label}".`); labels.add(lk);
+        if (c.scene && (!SCENE[c.scene] || !c.vis)) err.push(`${at}: scene "${c.scene}" needs a matching SCENE entry and a vis.`);
+        if (c.kind) {
+            if (!KIND[c.kind]) { err.push(`${at}: unknown kind "${c.kind}".`); return; }
+            if (!c.instr) warn.push(`${at}: add an instr line so students know what to do.`);
+            if (c.kind === 'order' && (!Array.isArray(c.seq) || c.seq.length < 2 || typeof c.tile !== 'function')) err.push(`${at}: order cards need seq (2 or more) and a tile function.`);
+            if (c.kind === 'sort' && (!Array.isArray(c.bins) || c.bins.length !== 2 || !Array.isArray(c.items) || c.items.some(it => !(it[1] === 0 || it[1] === 1)))) err.push(`${at}: sort cards need 2 bins and items tagged 0 or 1.`);
+            if (c.kind === 'cloze') {
+                const gaps = (c.text.match(/\[\]/g) || []).length, bank = (c.bank || []).slice();
+                if (gaps !== (c.answers || []).length) err.push(`${at}: the text has ${gaps} gaps but ${(c.answers || []).length} answers.`);
+                (c.answers || []).forEach(a => { const k = bank.indexOf(a); if (k < 0) err.push(`${at}: the answer "${a}" is missing from the word bank.`); else bank.splice(k, 1); });
+            }
+            if (c.kind === 'hotspot' && (!c.hs || !Array.isArray(c.correct) || !c.correct.length)) err.push(`${at}: hotspot cards need hs and a correct list.`);
+            if (c.kind === 'dial' && (typeof c.draw !== 'function' || c.start === c.target || c.target < c.min || c.target > c.max)) err.push(`${at}: dial cards need draw, and a target inside the range that is not the start.`);
+        } else {
+            if (!Array.isArray(c.opts) || c.opts.length !== 4 || new Set(c.opts).size !== 4) err.push(`${at}: multiple choice cards need exactly 4 different options.`);
+            if (!Number.isInteger(c.ans) || c.ans < 0 || c.ans > 3) err.push(`${at}: ans must be 0, 1, 2 or 3.`);
+        }
+    });
+    RELEASED_IDS.forEach(id => { if (!seen.has(id) && !retired.has(id) && !ID_ALIASES[id]) err.push(`Released ID '${id}' is missing. If the card was deleted, add it to RETIRED_IDS.`); });
+    Object.entries(ID_ALIASES).forEach(([a, b]) => { if (!seen.has(b)) err.push(`ID_ALIASES points '${a}' to '${b}', but no card has the ID '${b}'.`); });
+    if (err.length || warn.length) {
+        console.group(`Card data check: ${err.length} problems, ${warn.length} reminders`);
+        err.forEach(m => console.error(m)); warn.forEach(m => console.warn(m)); console.groupEnd();
+        const b = el('button', 'devcheck' + (err.length ? ' bad' : ''), `Card data check: ${err.length ? err.length + ' to fix' : warn.length + ' to review'}. Open the browser console for details.`);
+        b.title = 'Click to hide'; b.onclick = () => b.remove(); stage.appendChild(b);
+    }
+    return { err, warn };
+}
+window.addEventListener('storage', e => { if (e.key === 'buckles-shared') refreshCount(); });
+refreshCount();
+validateCards();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fit(); refreshCount(); home(); });
+</script>
+</body>
+</html>
