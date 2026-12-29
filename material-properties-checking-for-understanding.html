@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Material Properties: Checking for Understanding</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%231b1f45"/><path d="M15 31 L27 43 L49 19" fill="none" stroke="%23ea008a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="52" width="40" height="5" rx="2.5" fill="%23fff" opacity=".25"/><rect x="12" y="52" width="26" height="5" rx="2.5" fill="%23fff"/></svg>'>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
+<style>    :root {
+        --navy: #1b1f45;
+        --pink: #ea008a;
+        --mid-grey: #9a9a9a;
+        --light-grey: #e8e8e8;
+        --blank: #f0f3f6;
+        --tint: #e9ecf5;
+        --cond: 'Barlow Condensed', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --ease: cubic-bezier(.2,.8,.2,1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #eaeaea; color: var(--navy);
+        display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
+    .stage { width: 1280px; height: 720px; background: #fff; border-top: 6px solid var(--navy); position: relative; padding: 36px 64px 0; flex-shrink: 0; overflow: hidden; transform-origin: center; }
+    .top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid var(--navy); padding-bottom: 12px; }
+    .sheet-title { font-family: var(--cond); font-size: 44px; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; margin: 0; line-height: 1; }
+    .sheet-title span { color: var(--pink); }
+    .counter { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; color: var(--mid-grey); text-transform: uppercase; }
+    .counter b { color: var(--navy); }
+    .content { position: absolute; left: 64px; right: 64px; top: 124px; bottom: 108px; }
+    .caption { position: absolute; left: 64px; right: 64px; bottom: 28px; min-height: 60px; display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 500; line-height: 1.32; }
+    .caption::before { content: ''; width: 10px; height: 10px; background: var(--pink); flex-shrink: 0; }
+    .caption .txt { flex: 1; }
+    .caption b { color: var(--pink); font-weight: 800; }
+    .caption b.no { color: var(--navy); }
+    .caption .in { animation: capIn .45s var(--ease); display: block; }
+    @keyframes capIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--pink); width: 0; transition: width .6s var(--ease); }
+
+    .next { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: var(--pink); color: #fff;
+        border: none; border-radius: 8px; padding: 12px 30px; cursor: pointer; flex-shrink: 0; }
+    .next[hidden] { display: none; }
+    .next:disabled { background: #c3c6d0; cursor: default; }
+    button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+    .next:focus-visible { outline-color: var(--navy); }
+    .pop-in { animation: capIn .45s var(--ease); }
+    @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+    .ping { animation: ping .8s var(--ease); }
+    @keyframes ping { 35% { transform: scale(1.08); } }
+
+    /* buckles */
+    .hright { display: flex; align-items: flex-end; gap: 28px; }
+    .bcount { display: flex; align-items: center; gap: 10px; }
+    .counter-icon { width: 34px; height: 34px; display: block; }
+    .bcount .num { font-family: var(--cond); font-size: 34px; font-weight: 900; line-height: 1; }
+    .bcount .lbl { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+    .award { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.8); opacity: 0; pointer-events: none; z-index: 50;
+        background: #fff; border: 3px solid var(--pink); border-radius: 12px; padding: 24px 40px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+        box-shadow: 0 20px 50px rgba(27,31,69,.25); transition: opacity .3s, transform .35s var(--ease); }
+    .award.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .award.hide { opacity: 0; transform: translate(-50%, -60%) scale(.95); }
+    .award-img { width: 140px; height: auto; }
+    .award-text { font-family: var(--cond); font-size: 40px; font-weight: 900; color: var(--pink); text-transform: uppercase; letter-spacing: .04em; }
+    .confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 49; }
+
+    /* question frame */
+    .q { display: flex; flex-direction: column; height: 100%; }
+    .qhead { display: flex; align-items: center; gap: 18px; }
+    .qtitle { font-size: 40px; font-weight: 800; line-height: 1.15; }
+    .tchip { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--pink); border: 3px solid var(--pink); border-radius: 6px; padding: 3px 12px 2px; }
+    .sctag { margin-left: auto; font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--navy); box-shadow: inset 0 0 0 3px var(--navy); border-radius: 6px; padding: 6px 12px 5px; line-height: 1; }
+    .sctag.pk { color: #fff; background: var(--pink); box-shadow: none; }
+    .prompt { font-size: 28px; font-weight: 600; margin-top: 6px; line-height: 1.3; }
+    .body { flex: 1; min-height: 0; margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 30px; }
+    .body.colb { flex-direction: column; gap: 22px; justify-content: flex-start; }
+    .center { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
+    .dlbl { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+    svg { overflow: visible; display: block; }
+    .dimt { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 21px; font-weight: 700; fill: var(--navy); }
+    .vlbl { font-family: var(--cond); font-size: 19px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; fill: var(--mid-grey); }
+    .slbl { font-family: var(--cond); font-size: 24px; font-weight: 800; fill: var(--navy); }
+    .bdg text { font-family: var(--cond); font-size: 21px; font-weight: 900; fill: #fff; }
+
+    /* number inputs */
+    .num-in { width: 130px; height: 62px; border: 3px solid var(--navy); border-radius: 8px; font-family: var(--cond); font-size: 34px; font-weight: 800; color: var(--navy); text-align: center;
+        background: #fff; -webkit-user-select: text; user-select: text; outline: none; padding: 0 6px; transition: background-color .2s, border-color .2s, color .2s, box-shadow .2s; }
+    .num-in.wide { width: 160px; }
+    .num-in.sm { width: 150px; height: 48px; font-size: 28px; }
+    .num-in:focus { border-color: var(--pink); box-shadow: 0 0 0 4px rgba(234,0,138,.18); }
+    .num-in.right, .num-in.right:disabled { background: var(--pink); border-color: var(--pink); color: #fff; box-shadow: none; }
+    .num-in.wrong { border-style: dashed; animation: shake .4s; }
+    .num-in:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
+    .op { color: var(--mid-grey); }
+    .un { font-family: var(--cond); font-size: 30px; font-weight: 800; color: var(--mid-grey); }
+
+    /* multiple choice */
+    .opts { display: grid; gap: 12px; }
+    .opt { display: flex; align-items: center; gap: 16px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 12px 20px;
+        font-family: inherit; font-size: 27px; font-weight: 700; color: var(--navy); text-align: left; line-height: 1.25; cursor: pointer; font-variant-numeric: tabular-nums;
+        transition: background-color .2s, border-color .2s, color .2s, opacity .2s; }
+    .opt .l { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 24px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; transition: background-color .2s, color .2s; }
+    .opt:hover:not(:disabled) { background: #f6f7fb; }
+    .opt.sel { background: var(--tint); }
+    .opt.sel .l { background: var(--pink); }
+    .opt.right, .opt.right:hover { background: var(--pink); border-color: var(--pink); color: #fff; opacity: 1; }
+    .opt.right .l { background: #fff; color: var(--pink); }
+    .opt.wrong { border-style: dashed; opacity: .5; animation: shake .4s; cursor: default; }
+    .opt:disabled { cursor: default; }
+    .scene { position: relative; border: 3px solid var(--navy); border-radius: 8px; overflow: hidden; flex-shrink: 0; background: #fff; }
+    .scene > svg { overflow: hidden; }
+
+    /* drag tiles and formula slots */
+    .tile { font-family: inherit; font-size: 30px; font-weight: 800; color: var(--navy); background: #fff; border: 3px solid var(--navy); border-radius: 8px; padding: 6px 18px; line-height: 1.25;
+        cursor: grab; touch-action: none; position: relative; z-index: 2; transition: transform .3s var(--ease), box-shadow .2s, border-color .2s; box-shadow: 0 4px 0 #c3c6d0; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
+    .tile.sel { border-color: var(--pink); box-shadow: 0 0 0 4px rgba(234,0,138,.22); }
+    .tile.drag { transition: none; cursor: grabbing; z-index: 30; box-shadow: 0 14px 30px rgba(27,31,69,.25); border-color: var(--pink); }
+    .tile.right { background: var(--pink); color: #fff; border-color: var(--pink); box-shadow: none; cursor: default; }
+    .tile.wrong { border-style: dashed; background: var(--tint); box-shadow: none; animation: shake .4s; }
+    .pool { background: var(--blank); border-radius: 8px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 16px; align-content: center; justify-content: center; align-items: center; min-height: 80px; transition: background-color .2s; }
+    .pool.hover { background: #e3e7ee; }
+
+    .replay { position: absolute; right: 0; top: -6px; display: flex; align-items: center; gap: 6px; font-family: var(--cond); font-size: 19px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        background: #fff; color: var(--navy); border: 3px solid var(--navy); border-radius: 6px; padding: 5px 12px 4px 9px; cursor: pointer; z-index: 3; }
+    .replay svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .replay:hover { background: var(--blank); }
+
+    /* end */
+    .scorecard { border: 3px solid var(--pink); border-radius: 8px; padding: 22px 60px 26px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .scorecard .big { font-family: var(--cond); font-size: 96px; font-weight: 900; color: var(--pink); line-height: 1; margin-top: 8px; }
+    .scorecard .dlbl { margin-top: 8px; }
+    .scorecard .sub { margin-top: 18px; }
+    .done-buckle { width: 90px; height: 90px; }
+    .dots { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+    .dots span { height: 34px; padding: 0 10px; border-radius: 6px; border: 3px solid var(--navy); font-family: var(--cond); font-size: 17px; font-weight: 800; letter-spacing: .04em; display: flex; align-items: center; justify-content: center; }
+    .dots span.y { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .again { margin-top: 22px; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        background: #fff; color: var(--navy); border: 3px solid var(--navy); border-radius: 8px; padding: 8px 22px; cursor: pointer; }
+
+
+    /* additions for this set */
+    .sym { font-family: 'Cambria Math', Cambria, 'Times New Roman', Times, serif; font-style: italic; font-weight: 700; }
+    .nw { white-space: nowrap; }
+    .t { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 22px; font-weight: 700; fill: var(--navy); }
+    .tc { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; fill: var(--mid-grey); }
+    .scene.bare { border: none; border-radius: 0; overflow: visible; }
+    .scene.bare > svg { overflow: visible; }
+    .body.colb { gap: 16px; justify-content: center; }
+    .right-col { flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .quote { border-left: 8px solid var(--pink); padding: 4px 0 4px 20px; font-size: 26px; font-weight: 600; font-style: italic; line-height: 1.3; }
+    .right-col .opt { font-size: 24px; padding: 10px 18px; min-height: 64px; }
+    .opt sup, .tile sup, .prompt sup { font-size: .65em; line-height: 0; }
+    .opts.g2 { grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; }
+    .opts.steps .opt { font-size: 27px; font-variant-numeric: tabular-nums; min-height: 68px; }
+    .opts.steps .opt.fixed { background: #fff; color: var(--pink); }
+    .opts.steps .opt.fixed .l { background: var(--pink); color: #fff; }
+    .replay { right: 12px; top: 12px; }
+
+    /* picture choices */
+    .pgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; width: 100%; }
+    .pgrid.g22 { grid-template-columns: 1fr 1fr; gap: 14px; width: 520px; flex-shrink: 0; }
+    .pcard { position: relative; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 14px 4px 10px; cursor: pointer;
+        display: flex; flex-direction: column; align-items: center; gap: 8px; font-family: inherit; color: var(--navy); transition: background-color .2s, border-color .2s, opacity .2s; }
+    .pcard .l { position: absolute; left: 10px; top: 10px; width: 38px; height: 38px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 23px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; transition: background-color .2s; z-index: 1; }
+    .pcard:hover:not(:disabled) { background: #f6f7fb; }
+    .pcard.sel { background: var(--tint); }
+    .pcard.sel .l, .pcard.right .l { background: var(--pink); }
+    .pcard.right, .pcard.right:hover { border-color: var(--pink); background: #fff; box-shadow: 0 0 0 5px rgba(234,0,138,.18); opacity: 1; }
+    .pcard.wrong { border-style: dashed; opacity: .45; animation: shake .4s; cursor: default; }
+    .pcard:disabled { cursor: default; }
+
+    .pgrid.lr .pcard .l { left: auto; right: 10px; }
+    .pgrid.g22 .pcard { padding: 12px 4px 8px; }
+
+    /* tap targets on a drawing */
+    .hot { position: absolute; transform: translate(-50%, -50%); width: 54px; height: 54px; border-radius: 50%; border: 4px solid #fff; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 28px; font-weight: 900;
+        cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px var(--navy); transition: background-color .2s, box-shadow .2s, opacity .2s; z-index: 2; }
+    .hot:hover:not(:disabled) { background: #3a3f73; }
+    .hot.sel { background: var(--pink); box-shadow: 0 0 0 3px var(--pink), 0 0 0 9px rgba(234,0,138,.2); }
+    .hot.right { background: var(--pink); box-shadow: 0 0 0 3px var(--pink); }
+    .hot.wrong { opacity: .35; animation: hshake .4s; }
+    .hot:disabled { cursor: default; }
+    @keyframes hshake { 20%, 60% { margin-left: -8px; } 40%, 80% { margin-left: 8px; } }
+
+    /* slots, cloze, match, rank */
+    .slot { height: 50px; border: 3px dashed #c3c6d0; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; transition: border-color .2s, background-color .2s; background: #fff; }
+    .slot.hover, .slot.armed:hover { border-color: var(--pink); background: #fdf0f8; }
+    .slot.armed { border-color: #e7a3c9; cursor: pointer; }
+    .slot.filled { border-color: transparent; background: none; }
+    .slot.wrong { animation: shake .4s; }
+    .slot .tile { box-shadow: none; }
+    .slot.wrong .tile { animation: none; }
+    .tile { font-size: 24px; font-weight: 700; padding: 6px 16px; }
+    .tile.card { white-space: normal; font-size: 20px; font-weight: 600; line-height: 1.25; padding: 8px 12px; }
+    .tile.card b { display: block; font-size: 22px; font-weight: 800; }
+    .tile.card { text-wrap: balance; }
+    .cz { font-size: 28px; font-weight: 600; line-height: 2.25; }
+    .cz p { margin: 0; }
+    .rowb .cz { line-height: 2.2; font-size: 26px; }
+    .rowb .cz .slot { height: 46px; }
+    .rowb .cz .tile { padding: 4px 14px; }
+    .rowb .pool { padding: 10px; gap: 10px 14px; }
+    .cz .slot { vertical-align: middle; margin: 0 4px; line-height: 1.25; }
+    .cz .tile { font-size: 24px; }
+    .cz .slot .tile { width: 100%; padding-left: 4px; padding-right: 4px; }
+    .mrow > .slot { min-width: 0; }
+    .mrow > .slot .tile { width: 100% !important; }
+    .caption .txt { text-wrap: balance; }
+    .mrow { display: flex; gap: 18px; width: 100%; justify-content: center; }
+    .mcard { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+    .mcard .mtxt { font-size: 21px; font-weight: 700; line-height: 1.25; text-align: center; min-height: 54px; display: flex; align-items: center; }
+    .mcard .slot { width: 100%; }
+    .rends { display: flex; justify-content: space-between; width: 100%; font-family: var(--cond); font-size: 21px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--mid-grey); align-items: center; gap: 16px; }
+    .rends i { flex: 1; height: 4px; background: linear-gradient(90deg, #d9dcea, var(--pink)); border-radius: 2px; }
+    .pool { width: 100%; }
+    .pins { position: relative; flex-shrink: 0; }
+    .pins .slot { position: absolute; }
+    .pside { flex: 1; align-self: stretch; flex-direction: column; flex-wrap: nowrap; }
+    .pins .tile, .pside .tile { padding: 7px 3px; }
+    .rankb .tile.right { background: #fff; color: var(--navy); border-color: var(--pink); }
+    .rlab { font-family: var(--cond); font-size: 28px; font-weight: 900; color: var(--pink); }
+
+    /* sort */
+    .sort { display: grid; grid-template-columns: 1fr 400px 1fr; gap: 18px; width: 100%; height: 100%; }
+    .bin { border: 3px solid var(--navy); border-radius: 8px; display: flex; flex-direction: column; transition: box-shadow .2s; }
+    .bin.pk { border-color: var(--pink); }
+    .bin h3 { margin: 0; padding: 8px 16px 7px; font-family: var(--cond); font-size: 28px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--navy); }
+    .bin.pk h3 { background: var(--pink); }
+    .bin .area { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 9px; border-radius: 0 0 6px 6px; transition: background-color .2s; }
+    .bin.hover .area, .bin.armed:hover .area { background: rgba(234,0,138,.06); }
+    .bin.armed { box-shadow: 0 0 0 4px rgba(234,0,138,.15); cursor: pointer; }
+    .sort .pool { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: center; gap: 8px; padding: 10px 12px; }
+    .sort .tile { white-space: normal; font-size: 22px; }
+    .sort .tile.card { font-size: 20px; padding: 5px 10px; }
+
+    /* calculate */
+    .fchip { display: flex; align-items: center; gap: 14px; }
+    .fchip .f { border: 3px solid var(--navy); border-radius: 10px; padding: 6px 18px; font-size: 26px; font-weight: 800; white-space: nowrap; }
+    .fchip .f .sym { font-size: 30px; }
+    .crows { display: flex; flex-direction: column; gap: 14px; }
+    .crow { display: grid; grid-template-columns: 1fr auto 66px; align-items: center; gap: 12px; font-size: 26px; font-weight: 700; line-height: 1.2; }
+    .crow .num-in { width: 150px; height: 58px; font-size: 32px; }
+    .crow .u { font-family: var(--cond); font-size: 28px; font-weight: 800; color: #6b7090; }
+    .crow small { display: block; font-size: 20px; font-weight: 600; color: #6b7090; margin-top: 2px; }
+    .pf { display: flex; gap: 12px; }
+    .pf .opt { min-height: 58px; padding: 8px 22px; font-size: 25px; }
+
+    /* sliders */
+    .slrow { display: flex; align-items: center; gap: 16px; font-size: 24px; font-weight: 700; }
+    .slrow .nm { min-width: 205px; line-height: 1.15; }
+    .slrow .val { min-width: 118px; text-align: right; font-family: var(--cond); font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .slrow button { width: 50px; height: 50px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; color: var(--navy); font-family: var(--cond); font-size: 34px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0 0 4px; flex-shrink: 0; }
+    .slrow button:hover:not(:disabled) { background: var(--blank); }
+    .slrow button:disabled { opacity: .35; cursor: default; }
+    input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; background: transparent; cursor: pointer; margin: 0; min-width: 0; }
+    input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: #d5d8e6; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 38px; height: 38px; margin-top: -14px; border-radius: 50%; background: var(--pink); border: 4px solid #fff; box-shadow: 0 0 0 3px var(--pink); }
+    input[type=range]::-moz-range-track { height: 10px; border-radius: 5px; background: #d5d8e6; }
+    input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: var(--pink); border: 4px solid #fff; box-shadow: 0 0 0 3px var(--pink); }
+    input[type=range]:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; border-radius: 8px; }
+
+    /* quick fire */
+    .qf { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+    .qfmid { display: flex; align-items: center; gap: 36px; width: 100%; }
+    .qftxt { font-size: 34px; font-weight: 700; line-height: 1.25; flex: 1; }
+    .qfdots { display: flex; gap: 8px; margin-top: 22px; }
+    .qfdots span { width: 40px; height: 10px; border-radius: 5px; background: #d5d8e6; }
+    .qfdots span.y { background: var(--pink); }
+    .qfdots span.now { background: var(--navy); }
+    .qfbtns { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; width: 100%; }
+    .qfbtns .opt { justify-content: center; font-size: 28px; min-height: 74px; font-weight: 800; }
+
+    /* step-through recap */
+    .back { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: #fff; color: var(--navy); border: 3px solid var(--navy); border-radius: 8px; padding: 9px 26px; cursor: pointer; flex-shrink: 0; min-width: 130px; }
+    .back[hidden] { display: none; }
+    .stage.intro .top { visibility: hidden; }
+    .stage.intro .content { top: 30px; bottom: 124px; }
+    .stage.intro .caption { min-height: 76px; }
+    .stage.intro .caption::before { display: none; }
+    .stage.intro .caption .txt { text-align: center; font-size: 34px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+    .stage.intro .next { min-width: 130px; }
+    .mv { transition: transform .7s var(--ease); }
+    .iv { transition: opacity .45s var(--ease); }
+    .iv.off { opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage intro" id="stage">
+    <div class="top">
+        <h1 class="sheet-title">Checking <span>material properties</span></h1>
+        <div class="hright">
+            <div class="counter" id="counter"></div>
+            <div class="bcount" title="Buckles earned">
+                <img src="buckle.svg" alt="" class="counter-icon" onerror="this.style.visibility='hidden'">
+                <div class="num" id="buckleCount">0</div>
+                <div class="lbl">Buckles</div>
+            </div>
+        </div>
+    </div>
+    <div class="content" id="content"></div>
+    <div class="caption"><button class="back" id="back" hidden>Back</button><div class="txt" id="cap"></div><button class="next" id="next" hidden>Check</button></div>
+    <div class="progress" id="progress"></div>
+</div>
+
+<div class="award" id="award" role="status" aria-live="polite">
+    <img src="penguin-with-buckle.svg" alt="" class="award-img" onerror="this.style.display='none'">
+    <div class="award-text" id="awardText">+1 Buckle!</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const content = $('#content'), cap = $('#cap'), btn = $('#next'), backBtn = $('#back'), counter = $('#counter'), progress = $('#progress');
+const PK = '#ea008a', NV = '#1b1f45', GR = '#c9ccd6', LT = '#f0f3f6', BF = '#a9add0', BT = '#dfe1ef', BS = '#7b80b4', MG = '#9a9a9a', PL = '#f7bfe0';
+let scaleK = 1;
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+function say(html) { cap.innerHTML = `<span class="in">${html}</span>`; }
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const L = 'ABCDEF';
+const near = (a, b, t = 1e-6) => Math.abs(a - b) < t;
+const num = s => { const c = String(s).replace(/[\s,%]/g, '').replace(/(mm2|mm²|mm|MPa|N|m)$/i, ''); return /^-?(\d+\.?\d*|\.\d+)$/.test(c) ? parseFloat(c) : NaN; };
+
+/* ---------- animation helpers ---------- */
+let runId = 0;
+const easeOut = t => 1 - (1 - t) * (1 - t), easeIn = t => t * t, easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const lerp = (a, b, k) => a + (b - a) * k;
+function play(dur, step) {
+    const id = runId;
+    return new Promise(res => {
+        const st = performance.now();
+        const f = n => { if (id !== runId) return; const t = Math.min(1, Math.max(0, (n - st) / dur)); step(t); if (t < 1) requestAnimationFrame(f); else res(); };
+        requestAnimationFrame(f);
+    });
+}
+function wait(ms) { const id = runId; return new Promise(r => setTimeout(() => { if (id === runId) r(); }, ms)); }
+const fade = (e, a = 0, b = 1, d = 350) => play(d, k => e.setAttribute('opacity', lerp(a, b, k)));
+const mix = (c1, c2, k) => { const p = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)), a = p(c1), b = p(c2); return '#' + a.map((v, i) => Math.round(lerp(v, b[i], k)).toString(16).padStart(2, '0')).join(''); };
+
+/* ---------- drawing helpers ---------- */
+const f1 = v => (+v).toFixed(1);
+function arrow(x1, y1, x2, y2, o = {}) {
+    const c = o.c || NV, sw = o.sw || 9, hw = o.hw || 14, len = Math.hypot(x2 - x1, y2 - y1), hl = Math.min(o.hl || 24, len);
+    if (len < 1) return '';
+    const ux = (x2 - x1) / len, uy = (y2 - y1) / len, bx = x2 - ux * hl, by = y2 - uy * hl;
+    return `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="${c}" stroke-width="${sw}"/><polygon points="${f1(x2)},${f1(y2)} ${f1(bx - uy * hw)},${f1(by + ux * hw)} ${f1(bx + uy * hw)},${f1(by - ux * hw)}" fill="${c}"/>`;
+}
+/* dimension line between two points on a horizontal (y) or vertical (x) line */
+function dimH(x1, x2, y, label, o = {}) {
+    const c = o.c || NV, a = Math.min(9, (x2 - x1) / 3), ty = y + (o.below ? 28 : -12), tk = o.tick === undefined ? 9 : o.tick;
+    return `<g stroke="${c}" stroke-width="2.5" fill="${c}"><line x1="${f1(x1)}" x2="${f1(x2)}" y1="${y}" y2="${y}"/><line x1="${f1(x1)}" x2="${f1(x1)}" y1="${y - tk}" y2="${y + tk}"/><line x1="${f1(x2)}" x2="${f1(x2)}" y1="${y - tk}" y2="${y + tk}"/>
+        <path stroke="none" d="M${f1(x1)} ${y} l${a} -5 v10 z M${f1(x2)} ${y} l-${a} -5 v10 z"/></g>` + (label ? `<text class="t" x="${f1((x1 + x2) / 2 + (o.dx || 0))}" y="${ty}" text-anchor="${o.an || 'middle'}" style="fill:${c}">${label}</text>` : '');
+}
+function dimV(y1, y2, x, label, o = {}) {
+    const c = o.c || NV, a = Math.min(9, (y2 - y1) / 3), left = o.left;
+    return `<g stroke="${c}" stroke-width="2.5" fill="${c}"><line y1="${f1(y1)}" y2="${f1(y2)}" x1="${x}" x2="${x}"/><line y1="${f1(y1)}" y2="${f1(y1)}" x1="${x - 9}" x2="${x + 9}"/><line y1="${f1(y2)}" y2="${f1(y2)}" x1="${x - 9}" x2="${x + 9}"/>
+        <path stroke="none" d="M${x} ${f1(y1)} l-5 ${a} h10 z M${x} ${f1(y2)} l-5 -${a} h10 z"/></g>` + (label ? `<text class="t" x="${x + (left ? -16 : 16)}" y="${f1((y1 + y2) / 2 + 8)}" text-anchor="${left ? 'end' : 'start'}" style="fill:${c}">${label}</text>` : '');
+}
+/* solid block: front face plus top and right side */
+function block(x, y, w, h, dx, dy, o = {}) {
+    const F = o.f || BF, T = o.t || BT, S = o.s || BS;
+    return `<polygon points="${x},${y} ${x + dx},${y - dy} ${x + w + dx},${y - dy} ${x + w},${y}" fill="${T}"/><polygon points="${x + w},${y} ${x + w + dx},${y - dy} ${x + w + dx},${y + h - dy} ${x + w},${y + h}" fill="${S}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${F}"/>`;
+}
+function weight(cx, y, label, w = 110, h = 74, fs = 28) {
+    return `<g><rect x="${cx - 5}" y="${y - 2}" width="10" height="16" fill="${NV}"/><path d="M${cx - w * .38} ${y + 12} h${w * .76} l${w * .12} ${h} h${-w} z" fill="${NV}"/><text class="t" x="${cx}" y="${y + 12 + h / 2 + fs * .36}" text-anchor="middle" style="fill:#fff;font-size:${fs}px;font-weight:800">${label}</text></g>`;
+}
+const replayIcon = `<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>`;
+const sym = (s, n = 30) => `<tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic" font-size="${n}">${s}</tspan>`;
+
+/* a drawing with optional start and solved animations */
+function scene(w, h, html, o = {}) {
+    const e = el('div', 'scene' + (o.bare ? ' bare' : ''));
+    e.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${html}</svg>`;
+    const svg = e.querySelector('svg'), q = s => svg.querySelector(s);
+    const S = { el: e, svg, q, solved: false, start() { runId++; if (o.start) o.start(q, svg); }, done() { S.solved = true; runId++; if (o.done) o.done(q, svg); } };
+    if (o.replay) { const r = el('button', 'replay', `${replayIcon}<span>Replay</span>`); r.onclick = () => { if (S.solved) S.done(); else S.start(); }; e.appendChild(r); }
+    return S;
+}
+
+/* =========================================================
+   FORCE-DISTANCE GRAPHS
+   F and d run from 0 to 1. Brittle curves climb and stop. Ductile curves level off first.
+   ========================================================= */
+function curvePts(F, d, kind, W, H, t1 = 1) {
+    const p = [], N = 60; for (let i = 0; i <= N; i++) { const t = i / N * t1; const y = kind === 'b' ? 1 - Math.pow(1 - t, 1.5) : t < .6 ? 1 - Math.pow(1 - t / .6, 2.6) : 1 - .09 * Math.pow((t - .6) / .4, 1.6); p.push([t * d * W, -y * F * H]); } return p;
+}
+function curve(F, d, kind, W, H, o = {}) {
+    const p = curvePts(F, d, kind, W, H, o.t === undefined ? 1 : o.t), l = p.map(v => v.map(f1).join()).join(' '), e = p[p.length - 1], c = o.c || PK;
+    return (o.fill === null ? '' : `<polygon points="0,0 ${l} ${f1(e[0])},0" fill="${o.fill || PL}" opacity="${o.fo || 1}"/>`) + `<polyline points="${l}" fill="none" stroke="${c}" stroke-width="${o.sw || 5}" stroke-linejoin="round" stroke-linecap="round"/>` + (o.t === undefined || o.t >= 1 ? cross(e[0], e[1], o.x || 8) : '');
+}
+const cross = (x, y, r = 8) => `<path d="M${f1(x - r)} ${f1(y - r)} l${2 * r} ${2 * r} M${f1(x + r)} ${f1(y - r)} l${-2 * r} ${2 * r}" stroke="${NV}" stroke-width="4" stroke-linecap="round"/>`;
+const axes = (W, H, o = {}) => `<g stroke="${NV}" stroke-width="${o.sw || 4}" fill="${NV}"><line x1="0" y1="0" x2="0" y2="${-H}"/><line x1="0" y1="0" x2="${W}" y2="0"/><path stroke="none" d="M-8 ${-H + 2} L0 ${-H - 14} L8 ${-H + 2} z M${W - 2} -8 L${W + 14} 0 L${W - 2} 8 z"/></g>` + (o.nolab ? '' : `<text class="t" x="${o.lx || 14}" y="${-H - 4}" style="font-size:${o.fs || 20}px">Force</text><text class="t" x="${W + 12}" y="${o.fs ? o.fs + 8 : 28}" text-anchor="end" style="font-size:${o.fs || 20}px">Distance</text>`);
+const mini = (F, d, k, w = 220, h = 150) => { const W = w - 40, H = h - 46; return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><g transform="translate(18 ${h - 28})">${curve(F, d, k, W * .94, H * .94, { sw: 4, x: 6 })}${axes(W, H, { sw: 3, fs: 17 })}</g></svg>`; };
+
+/* =========================================================
+   RECAP
+   ========================================================= */
+const GW = 620, GH = 330, IF = .84, ID = .78;
+const INTRO = {
+    make() {
+        return scene(1060, 510, `<g transform="translate(330 400)"><g class="ar iv off">${curve(IF, ID, 'd', GW, GH, { x: 0, sw: 0 })}</g><g class="c"></g>${axes(GW, GH, { lx: 18, fs: 24 })}
+            <g class="st iv off">${dimV(-IF * GH, 0, ID * GW * .6, '', { c: NV })}<text class="t" x="${ID * GW * .6 + 16}" y="-150" style="font-size:32px;font-weight:800">Strength</text></g>
+            <g class="du iv off">${dimH(0, ID * GW, 40, '', { c: NV })}<text class="t" x="${ID * GW / 2}" y="78" text-anchor="middle" style="font-size:32px;font-weight:800">Ductility</text></g>
+            <text class="t to iv off" x="60" y="-70" style="font-size:32px;font-weight:800;fill:${PK}">Toughness</text></g><g class="sp"></g>`, { bare: 1 });
+    },
+    /* test strip on the left stretches in time with the curve */
+    draw(q, t) {
+        q('.c').innerHTML = curve(IF, ID, 'd', GW, GH, { t, fill: null, sw: 7, x: 11 });
+        const y0 = 90, L0 = 110, e = 120 * t, y1 = y0 + L0 + e, n = 17 - 8 * t, m = (y0 + y1) / 2, br = t >= 1;
+        const half = (a, b) => `<path d="M100 ${a} H140 C140 ${(a + b) / 2} ${120 + n} ${(a + b) / 2} ${120 + (br ? 3 : n)} ${b} H${120 - (br ? 3 : n)} C${120 - n} ${(a + b) / 2} 100 ${(a + b) / 2} 100 ${a} Z" fill="${BS}"/>`;
+        q('.sp').innerHTML = half(y0, m - (br ? 7 : 0)) + half(y1, m + (br ? 7 : 0)) + `<rect x="80" y="${y0 - 34}" width="80" height="36" fill="${NV}"/><rect x="80" y="${f1(y1)}" width="80" height="36" fill="${NV}"/>${arrow(120, y1 + 42, 120, y1 + 100, { sw: 14, hw: 21, hl: 30 })}`;
+    },
+    set(q, ...v) { ['.st', '.du', '.ar', '.to'].forEach((s, i) => q(s).classList.toggle('off', !v[i])); },
+    steps: [
+        { t: 'Pull a material until it breaks and you can plot a force-distance graph.', show(q) { INTRO.set(q, 0, 0, 0, 0); play(2200, k => INTRO.draw(q, k)); } },
+        { t: 'The height shows strength: how much force it takes before it breaks.', show(q) { INTRO.draw(q, 1); INTRO.set(q, 1, 0, 0, 0); } },
+        { t: 'The width shows ductility: how far it stretches before it breaks.', show(q) { INTRO.draw(q, 1); INTRO.set(q, 1, 1, 0, 0); } },
+        { t: 'The area shows toughness: how much energy it absorbs before it breaks.', show(q) { INTRO.draw(q, 1); INTRO.set(q, 1, 1, 1, 1); } }
+    ]
+};
+
+/* =========================================================
+   DRAWINGS
+   ========================================================= */
+/* small loop: k swings 0 to 1 and back until the screen changes */
+const swing = async (q, ms, f, hold = 500) => { const id = runId; while (id === runId) { await play(ms, k => f(easeInOut(k))); await wait(hold); await play(ms * .6, k => f(1 - easeInOut(k))); await wait(hold); } };
+const PIC = {
+    chalk() { const d = (q, k) => { const s = 34 * k, a = 7 * k; q('.g').innerHTML = `<g transform="translate(${f1(-s)} ${f1(s * .3)}) rotate(${f1(-a)} 180 120)"><path d="M60 98 H196 L188 108 L200 118 L190 130 L198 142 H60 a10 22 0 0 1 0 -44 z" fill="${BT}" stroke="${NV}" stroke-width="4" stroke-linejoin="round"/></g><g transform="translate(${f1(s)} ${f1(s * .3)}) rotate(${f1(a)} 200 120)"><path d="M320 98 H196 L188 108 L200 118 L190 130 L198 142 H320 a10 22 0 0 0 0 -44 z" fill="${BT}" stroke="${NV}" stroke-width="4" stroke-linejoin="round"/></g>`; };
+        return scene(380, 240, '<g class="g"></g>', { start(q) { d(q, 0); const id = runId; (async () => { while (id === runId) { d(q, 0); await wait(900); await play(130, k => d(q, k)); await wait(1500); } })(); } }); },
+    lift() { return scene(380, 240, `<rect x="110" y="0" width="160" height="240" fill="${LT}"/><path d="M110 0 V240 M270 0 V240" stroke="${NV}" stroke-width="5"/><g class="g"></g>`, { start(q) { swing(q, 1700, k => { const y = 112 - 62 * k; q('.g').innerHTML = `<path d="M190 0 V${f1(y)}" stroke="${PK}" stroke-width="7"/><rect x="128" y="${f1(y)}" width="124" height="118" fill="${NV}"/><rect x="138" y="${f1(y + 12)}" width="104" height="96" fill="#fff"/>${[162, 190, 218].map(x => `<circle cx="${x}" cy="${f1(y + 44)}" r="10" fill="${BS}"/><path d="M${x - 12} ${f1(y + 108)} V${f1(y + 70)} a12 12 0 0 1 24 0 V${f1(y + 108)} z" fill="${BS}"/>`).join('')}`; }); } }); },
+    bike() { const w = (x) => `<circle cx="${x}" cy="166" r="50" fill="none" stroke="${NV}" stroke-width="7"/>`; return scene(380, 240, `<line x1="20" x2="360" y1="220" y2="220" stroke="${GR}" stroke-width="4"/>${w(100)}${w(282)}<path d="M100 166 H176 L152 84 Z M152 92 H252 L176 166 M282 166 L246 66" fill="none" stroke="${PK}" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><path d="M130 76 H172 M246 66 h26" stroke="${NV}" stroke-width="10" stroke-linecap="round"/><g class="g"></g>`, { start(q) { const id = runId; (async () => { while (id === runId) await play(1500, k => { const a = k * 2 * Math.PI, x = 28 * Math.cos(a), y = 28 * Math.sin(a); q('.g').innerHTML = `<circle cx="176" cy="166" r="15" fill="${NV}"/><path d="M${f1(176 - x)} ${f1(166 - y)} L${f1(176 + x)} ${f1(166 + y)}" stroke="${NV}" stroke-width="7"/><path d="M${f1(164 + x)} ${f1(166 + y)} h24 M${f1(164 - x)} ${f1(166 - y)} h24" stroke="${NV}" stroke-width="8" stroke-linecap="round"/>`; }); })(); } }); },
+    wire() { return scene(380, 240, '<g class="g"></g>', { start(q) { swing(q, 2000, k => { const w = 60 + 110 * k, h = 32 - 26 * k; q('.g').innerHTML = `<path d="M${190 - w} 120 v-34 h-0 M190 120" fill="none"/><path d="M${190 - w} 86 C${190 - w * .5} 86 ${190 - w * .6} ${120 - h} 190 ${120 - h} C${190 + w * .6} ${120 - h} ${190 + w * .5} 86 ${190 + w} 86 V154 C${190 + w * .5} 154 ${190 + w * .6} ${120 + h} 190 ${120 + h} C${190 - w * .6} ${120 + h} ${190 - w * .5} 154 ${190 - w} 154 Z" fill="${PK}"/>`; }); } }); },
+    tyre() { return scene(380, 240, `<path d="M0 214 H236 V178 H380 V240 H0 Z" fill="${BS}"/><g class="g"></g>`, { start(q) { swing(q, 700, k => { const x = 84 + 74 * k, s = Math.max(0, k - .86) / .14, r = 74; q('.g').innerHTML = `<g transform="translate(${f1(x)} ${214 - r})"><path d="M0 ${-r} A${r} ${r} 0 1 0 ${f1(r * .94)} ${f1(r * .34)} Q${f1(r * (1 - .3 * s))} 0 ${f1(r * .94)} ${f1(-r * .34)} A${r} ${r} 0 0 0 0 ${-r} Z" fill="${NV}"/><circle r="40" fill="${BT}"/><circle r="9" fill="${NV}"/><path d="M0 -40 V40 M-40 0 H40" stroke="${NV}" stroke-width="6" transform="rotate(${f1(x * .8)})"/></g>` + (s > 0 ? `<g stroke="${PK}" stroke-width="6" stroke-linecap="round" opacity="${f1(s)}"><path d="M250 150 l16 -12 M246 132 l8 -20 M258 166 l22 -2"/></g>` : ''); }, 350); } }); }
+};
+function nylonGraph() {
+    const W = 660, H = 270, n = (x, y, t) => `<text class="t" x="${x}" y="${y}" text-anchor="middle" style="font-weight:900;font-size:26px;fill:${PK}">${t}</text>`;
+    return scene(760, 368, `<g transform="translate(60 312)">${curve(.9, .88, 'd', W, H)}${axes(W, H, { nolab: 1 })}${dimV(-.9 * H, 0, .88 * W * .6, '')}${dimH(0, .88 * W, 32, '')}<text class="t" x="14" y="${-H - 4}" style="font-size:20px">Force</text><text class="t" x="${W + 18}" y="-14" text-anchor="end" style="font-size:20px">Distance</text></g>
+        <g class="n" opacity="0">${n(531, 124, 'Strength')}${n(276, 202, 'Toughness')}${n(530, 373, 'Ductility')}</g>`, { bare: 1, done(q) { fade(q('.n'), 0, 1, 500); } });
+}
+/* tensile tester with a force gauge */
+function testerScene() {
+    const L0 = 60, D = 196;
+    const draw = (q, t, br) => {
+        const x0 = 118, x1 = x0 + L0 + D * Math.min(1, t), m = (x0 + x1) / 2, n = 20 - 14 * Math.min(1, t), g = br ? 13 : 0, tip = br ? 3 : n;
+        const half = (a, b) => `<path d="M${f1(a)} 126 V174 C${f1((a + b) / 2)} 174 ${f1((a + b) / 2)} ${150 + n} ${f1(b)} ${150 + tip} V${150 - tip} C${f1((a + b) / 2)} ${150 - n} ${f1((a + b) / 2)} 126 ${f1(a)} 126 Z" fill="${PK}"/>`;
+        q('.s').innerHTML = half(x0, m - g) + half(x1, m + g) + `<rect x="${x0 - 52}" y="112" width="54" height="76" fill="${NV}"/><rect x="${f1(x1 - 2)}" y="112" width="54" height="76" fill="${NV}"/>${br ? '' : arrow(x1 + 58, 150, x1 + 106, 150, { sw: 13, hw: 19, hl: 26 })}`;
+        const tt = Math.min(1, t), F = br ? 0 : 40 * (tt < .6 ? 1 - Math.pow(1 - tt / .6, 2.6) : 1 - .09 * Math.pow((tt - .6) / .4, 1.6));
+        q('.f').innerHTML = `<rect x="96" y="272" width="${f1(F / 200 * 380)}" height="30" fill="${PK}"/>`; q('.r').textContent = Math.round(F) + ' N';
+    };
+    return scene(560, 360, `<line x1="66" x2="500" y1="205" y2="205" stroke="${GR}" stroke-width="4"/><g class="s"></g><text class="tc" x="96" y="262">Pulling force</text><text class="t r" x="476" y="262" text-anchor="end" style="font-size:28px;font-weight:900">0 N</text>
+        <rect x="96" y="272" width="380" height="30" fill="${LT}"/><g class="f"></g><rect x="96" y="272" width="380" height="30" fill="none" stroke="${NV}" stroke-width="3"/>${[0, 50, 100, 150, 200].map(v => `<text class="t" x="${96 + v / 200 * 380}" y="328" text-anchor="middle" style="font-size:20px">${v}</text>`).join('')}`, { replay: 1,
+        start(q) { const id = runId; (async () => { while (id === runId) { draw(q, 0); await wait(600); await play(2800, k => draw(q, k)); draw(q, 1, true); await wait(1700); } })(); }, done(q) { draw(q, 1, true); } });
+}
+const testGraph = (F, d, k) => { const w = 244, h = 150, W = 178, H = 92; return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><g transform="translate(50 ${h - 30})">${curve(F, d, k, W * .92, H * .92, { sw: 4, x: 6 })}${axes(W, H, { sw: 3, fs: 17 })}<g stroke="${NV}" stroke-width="3"><path d="M-6 ${-H * .92} h12"/></g><text class="t" x="-10" y="${-H * .92 + 6}" text-anchor="end" style="font-size:17px">200</text></g></svg>`; };
+function cordGraph() {
+    const W = 350, H = 270;
+    return scene(450, 366, `<g transform="translate(48 316)">${curve(.72 * .62, .92, 'd', W, H, { fo: 1, fill: PL })}${curve(.92, .3, 'b', W, H, { c: NV, fill: BF, fo: .75 })}${axes(W, H, { lx: 14 })}<text class="t" x="${.3 * W + 18}" y="${-.92 * H + 8}" style="font-size:24px;font-weight:800">Cord A</text><text class="t" x="${.92 * W - 6}" y="${-.5 * H}" text-anchor="end" style="font-size:24px;font-weight:800;fill:${PK}">Cord B</text></g>`);
+}
+function tileScene() {
+    const base = `<rect x="40" y="232" width="34" height="78" fill="${BS}"/><rect x="306" y="232" width="34" height="78" fill="${BS}"/><line x1="16" x2="364" y1="310" y2="310" stroke="${GR}" stroke-width="4"/>`;
+    const person = `<g stroke="${NV}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"><polyline points="172,212 188,150 206,212"/><line x1="188" y1="150" x2="188" y2="96"/><polyline points="188,104 160,128 170,156"/><polyline points="188,104 218,126 208,154"/></g><circle cx="188" cy="70" r="19" fill="${NV}"/>`;
+    const slab = `<rect x="30" y="214" width="320" height="20" fill="${PK}"/>`;
+    const L1 = 'M30 214 H176 L184 220 L172 226 L182 234 H30 Z', R1 = 'M350 214 H176 L184 220 L172 226 L182 234 H350 Z';
+    return scene(380, 336, `${base}<g class="p">${person}</g><g class="s">${slab}</g><g class="h"></g>`, {
+        async done(q) {
+            await play(400, k => q('.p').setAttribute('opacity', 1 - k));
+            const ham = (y, a) => `<g transform="translate(180 ${f1(y)}) rotate(${f1(a)} 120 0)"><rect x="20" y="-7" width="130" height="13" rx="5" fill="${BS}"/><rect x="-18" y="-30" width="38" height="58" rx="5" fill="${NV}"/></g>`;
+            await play(420, k => { q('.h').innerHTML = ham(lerp(80, 184, easeIn(k)), lerp(26, 0, k)); });
+            await play(420, k => { const e = easeIn(k); q('.s').innerHTML = `<path d="${L1}" fill="${PK}" transform="translate(0 ${f1(54 * e)}) rotate(${f1(16 * e)} 74 232)"/><path d="${R1}" fill="${PK}" transform="translate(0 ${f1(54 * e)}) rotate(${f1(-16 * e)} 306 232)"/>`; q('.h').innerHTML = ham(lerp(184, 110, easeOut(k)), 14 * k); });
+        } });
+}
+function dropScene() {
+    const X = [136, 392], y = 222, ball = (cx, cy) => `<circle cx="${cx}" cy="${f1(cy)}" r="27" fill="${NV}"/><text class="t" x="${cx}" y="${f1(cy + 8)}" text-anchor="middle" style="fill:#fff;font-weight:800">5 J</text>`;
+    const sheet = (cx, s) => `<path d="M${cx - 100} ${y} Q${cx} ${f1(y + s * 2)} ${cx + 100} ${y}" fill="none" stroke="${PK}" stroke-width="12"/>`;
+    const broken = (cx, k) => `<g fill="none" stroke="${BS}" stroke-width="12"><path d="M${cx - 100} ${y} L${f1(cx - 22 - 16 * k)} ${f1(y + 62 * k)}"/><path d="M${cx + 100} ${y} L${f1(cx + 22 + 16 * k)} ${f1(y + 62 * k)}"/></g>`;
+    const card = (cx, n, f, j) => `<text class="t" x="${cx}" y="314" text-anchor="middle" style="font-weight:900;font-size:26px">${n}</text><text class="t" x="${cx}" y="340" text-anchor="middle" style="font-size:21px">breaks at ${f} N</text><text class="t" x="${cx}" y="364" text-anchor="middle" style="font-size:21px">absorbs up to ${j} J</text>`;
+    const straight = c => `<line x1="${X[0] - 100}" x2="${X[0] + 100}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="12"/>`;
+    return scene(550, 376, `${X.map(cx => `<rect x="${cx - 112}" y="${y}" width="16" height="60" fill="${NV}"/><rect x="${cx + 96}" y="${y}" width="16" height="60" fill="${NV}"/>`).join('')}<line x1="14" x2="536" y1="284" y2="284" stroke="${GR}" stroke-width="4"/>
+        <g class="x">${straight(BS)}</g><g class="y">${sheet(X[1], 0)}</g><g class="b">${ball(X[0], 40)}${ball(X[1], 40)}</g>${card(X[0], 'Sheet X', 500, 2)}${card(X[1], 'Sheet Y', 200, 10)}`, { replay: 1,
+        start(q) { q('.x').innerHTML = straight(BS); q('.y').innerHTML = sheet(X[1], 0); play(700, k => { const h = lerp(-40, 40, easeOut(k)); q('.b').innerHTML = ball(X[0], h) + ball(X[1], h); }); },
+        async done(q) {
+            q('.x').innerHTML = straight(BS); q('.y').innerHTML = sheet(X[1], 0); const hit = y - 33;
+            await play(520, k => { const h = lerp(40, hit, easeIn(k)); q('.b').innerHTML = ball(X[0], h) + ball(X[1], h); });
+            await play(260, k => { const s = 30 * easeOut(k); q('.x').innerHTML = broken(X[0], k); q('.y').innerHTML = sheet(X[1], s); q('.b').innerHTML = ball(X[0], lerp(hit, 256, k)) + ball(X[1], hit + s); });
+            await play(1200, k => { const s = 30 * Math.exp(-k * 4) * Math.cos(k * 16) + 6 * Math.min(1, k * 2); q('.y').innerHTML = sheet(X[1], s); q('.b').innerHTML = ball(X[0], 256) + ball(X[1], hit + s); });
+        } });
+}
+const ICON = {
+    tripod: `<path d="M100 62 L62 128 M100 62 L100 128 M100 62 L138 128" stroke="${NV}" stroke-width="7" stroke-linecap="round"/><g transform="rotate(-24 100 50)"><rect x="54" y="36" width="78" height="26" fill="${PK}"/><rect x="132" y="31" width="22" height="36" fill="${NV}"/></g>`,
+    phone: `<g transform="rotate(14 100 70)"><rect x="66" y="10" width="68" height="116" rx="13" fill="${PK}"/><rect x="74" y="20" width="52" height="96" rx="4" fill="#fff"/><rect x="90" y="24" width="20" height="4" rx="2" fill="${NV}"/></g><path d="M36 122 l-14 8 M34 104 l-16 -2 M164 128 l14 6" stroke="${NV}" stroke-width="5" stroke-linecap="round"/>`,
+    hook: `<path d="M100 0 V30" stroke="${NV}" stroke-width="8"/><rect x="80" y="24" width="40" height="28" fill="${NV}"/><path d="M100 52 V72 a26 26 0 1 1 -26 26" fill="none" stroke="${PK}" stroke-width="13" stroke-linecap="round"/>`,
+    can: `<path d="M68 24 H132 L142 38 V114 L132 128 H68 L58 114 V38 Z" fill="${PK}"/><ellipse cx="100" cy="24" rx="32" ry="7" fill="${BT}" stroke="${NV}" stroke-width="4"/><rect x="58" y="60" width="84" height="32" fill="#fff" opacity=".35"/>`,
+    glass: `<rect x="48" y="12" width="104" height="116" fill="${NV}"/><rect x="60" y="24" width="80" height="92" fill="${BT}"/><path d="M100 70 L78 24 M100 70 L140 40 M100 70 L132 116 M100 70 L84 116 M100 70 L60 78" stroke="${PK}" stroke-width="4"/><circle cx="100" cy="70" r="6" fill="${PK}"/>`
+};
+const icon = k => `<svg viewBox="0 0 200 136" width="184" height="125">${ICON[k]}</svg>`;
+/* material designer: 0 to 200 N and 0 to 40 mm */
+function designScene() {
+    return scene(820, 268, `<g transform="translate(120 226)"><g class="g"></g>${axes(600, 200, { nolab: 1 })}<text class="t" x="16" y="-202">Force (N)</text><text class="t" x="616" y="30" text-anchor="end">Distance (mm)</text>${[100, 200].map(v => `<text class="t" x="-14" y="${-v * .9 + 7}" text-anchor="end" style="font-size:20px">${v}</text><path d="M-7 ${-v * .9} h14" stroke="${NV}" stroke-width="3"/>`).join('')}${[10, 20, 30].map(v => `<text class="t" x="${v * 14.4}" y="28" text-anchor="middle" style="font-size:20px">${v}</text>`).join('')}</g>`, { bare: 1 });
+}
+function drawDesign(q, v) {
+    const kd = d => d < 12 ? 'b' : 'd', W = 576, H = 180;
+    q('.g').innerHTML = curve(.5, .5, 'd', W, H, { c: '#6b7090', fill: '#d5d8e6' }) + curve(v.F / 200, v.d / 40, kd(v.d), W, H, { fo: .6 }) + `<text class="t" x="${.5 * W + 16}" y="${-.455 * H + 8}" style="fill:#6b7090;font-weight:800;font-size:24px">A</text><text class="t" x="${f1(v.d / 40 * W + 16)}" y="${f1(-v.F / 200 * H * (v.d < 12 ? 1 : .91) + (Math.abs(v.d - 20) < 3 && Math.abs(v.F - 100) < 25 ? (v.F >= 100 ? -14 : 32) : 8))}" style="fill:${PK};font-weight:900;font-size:26px">B</text>`;
+}
+
+/* =========================================================
+   QUESTIONS (ids are linked to earned buckles, so keep them the same)
+   ========================================================= */
+const tl = (k, a, b) => ({ k, html: `<b>${a}</b>${b}` });
+const QS = [
+    { id: 'name-the-property', kind: 'quick', title: 'Name the property', sc: 'Identify', prompt: 'Which material property does each example show best?', instr: 'Choose a property, then press <b>Check</b>.', words: ['Strong', 'Stiff', 'Tough', 'Brittle', 'Ductile'],
+      cards: [
+        { side: PIC.chalk, t: 'Chalk snaps cleanly, with almost no bending.', a: 'Brittle', msg: 'Brittle materials break with very little stretching or bending.', h: { Stiff: 'Chalk is hard to bend, but the example is about how it breaks.', '*': 'Think about how much the chalk bent before it broke.' } },
+        { side: PIC.lift, t: 'A steel cable holds up a full lift without breaking.', a: 'Strong', msg: 'Strong materials need a large force to break them.', h: { Tough: 'Tough is about absorbing energy. This cable is holding a steady, heavy load.', '*': 'The cable is under a large force and doesn&rsquo;t break.' } },
+        { side: PIC.bike, t: 'A bike frame barely bends when you push hard on the pedals.', a: 'Stiff', msg: 'Stiff materials are hard to bend or stretch.', h: { Strong: 'Strong is about breaking. This example is about bending.', '*': 'The key word is &ldquo;bends&rdquo;. Which property means hard to bend?' } },
+        { side: PIC.wire, t: 'Copper is pulled into long, thin wire without breaking.', a: 'Ductile', msg: 'Ductile materials stretch a long way before they break.', h: { '*': 'The copper changes shape a lot before it breaks. Which property describes that?' } },
+        { side: PIC.tyre, t: 'A tyre slams into a gutter and absorbs the hit without breaking.', a: 'Tough', h: { Strong: 'Strong is about force. This example is about absorbing the energy of a hit.', '*': 'The key word is &ldquo;absorbs&rdquo;. Which property is about energy?' } }],
+      msg: 'Tough materials absorb a lot of energy before they break.' },
+
+    { id: 'read-the-graph', kind: 'pins', title: 'Testing a nylon strap', sc: 'Interpret', prompt: 'Which part of the graph answers each question about the strap?', side: nylonGraph,
+      pins: [{ want: 'force', x: 416, y: 136, w: 230, ht: 64, h: { heavy: 'The graph doesn&rsquo;t show weight. It only shows force and distance.', '*': 'This arrow shows the height of the curve, which is measured in force.' } },
+        { want: 'energy', x: 162, y: 214, w: 230, ht: 64, h: { heavy: 'The graph doesn&rsquo;t show weight. It only shows force and distance.', '*': 'This box is in the shaded area. What does the area under the curve tell you?' } },
+        { want: 'far', x: 216, y: 321, w: 230, ht: 46, h: { heavy: 'The graph doesn&rsquo;t show weight. It only shows force and distance.', '*': 'This arrow runs along the distance axis.' } }],
+      tiles: [{ k: 'force', html: 'How hard can you pull it?', w: 228 }, { k: 'energy', html: 'How much energy can it absorb?', w: 228 }, { k: 'far', html: 'How far does it stretch?', w: 228 }, { k: 'heavy', html: 'How heavy is it?', w: 228 }],
+      msg: 'Height shows strength, area shows toughness and distance shows ductility.' },
+
+    { id: 'which-graph', kind: 'mcpic', title: 'Which graph?', sc: 'Interpret', prompt: 'Watch this plastic being tested. Which graph matches the test?', side: testerScene, lr: 1, answer: 1, instr: 'Watch the force and the stretch, then choose a graph and press <b>Check</b>.',
+      opts: [{ p: testGraph(.95, .22, 'b'), hint: 'Watch the pulling force. It never gets close to 200 N.' }, { p: testGraph(.2, .95, 'd') }, { p: testGraph(.95, .95, 'd'), hint: 'The stretch matches, but check the highest force on the gauge.' }, { p: testGraph(.2, .2, 'b'), hint: 'The force matches, but how far did the plastic stretch before it broke?' }],
+      msg: 'It only needed 40 N but stretched a long way, so the graph is low and wide.' },
+
+    { id: 'match-materials', kind: 'match', title: 'Match the material', sc: 'Interpret', prompt: 'Match each material to its force-distance graph.', slotH: 98,
+      cards: [{ html: mini(.86, .16, 'b', 250, 158), want: 'cf', h: { steel: 'Both are strong, but this one breaks with hardly any stretch.', '*': 'This graph is tall and narrow: a high force and very little stretch.' } }, { html: mini(.2, .95, 'd', 250, 158), want: 'gum', h: { bis: 'Both are weak, but this one stretches a long way.', '*': 'This graph is low and wide: a small force and a lot of stretch.' } },
+        { html: mini(.9, .9, 'd', 250, 158), want: 'steel', h: { cf: 'Both are strong, but this one also stretches a long way.', '*': 'This graph is tall and wide: a high force and a lot of stretch.' } }, { html: mini(.22, .15, 'b', 250, 158), want: 'bis', h: { gum: 'Both are weak, but this one breaks with hardly any stretch.', '*': 'This graph is low and narrow: a small force and very little stretch.' } }],
+      tiles: [{ ...tl('cf', 'Carbon fibre', 'very strong, snaps with little stretch'), w: 250 }, { ...tl('gum', 'Chewing gum', 'easy to pull apart, stretches a long way'), w: 250 }, { ...tl('steel', 'Mild steel', 'strong, stretches a lot before breaking'), w: 250 }, { ...tl('bis', 'Dry biscuit', 'easy to break, snaps straight away'), w: 250 }],
+      msg: 'Taller means stronger. Wider means more ductile.' },
+
+    { id: 'two-cords', kind: 'cloze', row: 1, title: 'Two cords', sc: 'Interpret', prompt: 'Two cords were pulled until they broke. Use the graph to compare them.', side: cordGraph,
+      lines: ['Cord A needs more force to break, so it is {a}.', 'Cord B stretches further, so it is more {b}.', 'Cord B has more area, so it absorbs more {c}.', 'To catch a falling climber, choose the {d} cord.'],
+      gaps: { a: { want: 'stronger', w: 132, h: { tougher: 'Toughness is the area under the curve. This sentence is about force.', '*': 'Which property is about the force needed to break something?' } }, b: { want: 'ductile', w: 124, h: { brittle: 'Brittle materials break with very little stretch.', '*': 'Which property describes stretching a long way?' } },
+        c: { want: 'energy', w: 124, h: { force: 'Force is the height of the curve. What does the area show?', '*': 'The area under the curve is the amount of something the cord absorbs.' } }, d: { want: 'tougher', w: 128, h: { stronger: 'A is the stronger cord. Which word describes absorbing more energy?', '*': 'Catching a fall means absorbing energy.' } } },
+      bank: ['stronger', 'ductile', 'energy', 'tougher', 'brittle', 'force', 'stiffer'],
+      msg: 'Strength is about force. Toughness is about energy, so B is safer for a fall.' },
+
+    { id: 'ceramic-tile', kind: 'mc', title: 'Ava&rsquo;s claim', sc: 'Define', prompt: 'Ava is testing a ceramic tile. Is she right?', side: tileScene, quote: '&ldquo;I stood on it and it didn&rsquo;t break, so it can&rsquo;t be brittle.&rdquo;', answer: 3,
+      opts: [{ t: 'Yes. Strong materials are never brittle.', hint: 'Glass and carbon fibre can hold big loads, and both snap suddenly.' }, { t: 'Yes. A brittle tile would have bent first.', hint: 'Brittle materials break with very little bending.' }, { t: 'No. Holding her weight shows it&rsquo;s ductile.', hint: 'Ductile materials stretch a long way. The tile didn&rsquo;t change shape.' }, { t: 'No. It can be strong and still snap suddenly.' }],
+      msg: 'Strong and brittle aren&rsquo;t opposites. Strength is about force. Brittle is about how little it stretches.' },
+
+    { id: 'drop-test', kind: 'predict', title: 'Drop test', sc: 'Define', prompt: 'Each ball will hit its sheet with 5 J of energy. What will happen?', side: dropScene, answer: 0,
+      opts: [{ t: 'X breaks and Y survives' }, { t: 'Y breaks and X survives', hint: 'Sheet X needs more force to break, but a hit is about energy. How many joules can each absorb?' }, { t: 'Both sheets break', hint: 'Compare the 5 J of each ball with the energy each sheet can absorb.' }, { t: 'Both sheets survive', hint: 'Sheet X can only absorb 2 J. Is that enough for a 5 J hit?' }],
+      msg: 'X is stronger, but Y is tougher. It can absorb all 5 J without breaking.' },
+
+    { id: 'order-toughness', kind: 'rank', title: 'Least to most tough', sc: 'Interpret', prompt: 'These graphs all use the same scale. Order them by toughness.', lo: 'Least tough', hi: 'Most tough', h: 142,
+      items: [{ k: '1', html: mini(.36, .24, 'b', 246, 126) }, { k: '2', html: mini(.88, .17, 'b', 246, 126) }, { k: '3', html: mini(.36, .98, 'd', 246, 126) }, { k: '4', html: mini(.74, .8, 'd', 246, 126) }],
+      hint: 'Compare the shaded areas. The tallest or widest graph isn&rsquo;t always the toughest.',
+      msg: 'Toughness is the area under the curve, so it depends on both force and distance.' },
+
+    { id: 'right-for-the-job', kind: 'match', title: 'Right for the job', sc: 'Identify', prompt: 'You&rsquo;re choosing materials. Which property matters most for each job?',
+      cards: [{ html: icon('tripod') + '<div class="mtxt">A telescope stand must not flex</div>', want: 'Stiff', h: { Strong: 'It won&rsquo;t be close to breaking. The problem is flexing.', '*': 'Which property means hard to bend?' } }, { html: icon('phone') + '<div class="mtxt">A phone case must survive drops</div>', want: 'Tough', h: { Strong: 'A drop is a hit. Which property is about absorbing energy?', '*': 'The case has to absorb the energy of each drop.' } },
+        { html: icon('hook') + '<div class="mtxt">A crane hook must hold 5 tonnes</div>', want: 'Strong', h: { '*': 'A steady, heavy load means a large force.' } }, { html: icon('can') + '<div class="mtxt">Flat metal must stretch into a can</div>', want: 'Ductile', h: { '*': 'The metal has to stretch a long way without breaking.' } }, { html: icon('glass') + '<div class="mtxt">Emergency glass must shatter easily</div>', want: 'Brittle', h: { '*': 'It needs to break suddenly, without stretching.' } }],
+      tiles: ['Strong', 'Stiff', 'Tough', 'Brittle', 'Ductile'].map(k => ({ k })),
+      msg: 'Even brittle can be useful. The best property depends on the job.' },
+
+    { id: 'design-a-material', kind: 'slide', title: 'Design a material', sc: 'Interpret', prompt: 'Make material B stronger than A, but less tough than A.', side: designScene, draw: drawDesign, instr: 'Adjust material B, then press <b>Check</b>.', sw: 940,
+      sliders: [{ k: 'F', name: 'Highest force', min: 20, max: 200, step: 10, val: 60, unit: 'N' }, { k: 'd', name: 'Breaking distance', min: 2, max: 40, step: 1, val: 30, unit: 'mm' }],
+      test: v => { const f = v.d < 12 ? .6 : .81, a = v.F * v.d * f, A = 100 * 20 * .81; if (v.F === 100) return 'B and A have the same strength. B needs a higher curve.'; if (v.F < 100) return a >= A ? 'B is weaker and tougher than A. It needs to be the other way around.' : 'B is less tough, but it isn&rsquo;t stronger yet. It needs a higher curve.'; if (a > A * .92) return a > A * 1.08 ? 'B is stronger, but it&rsquo;s also tougher. How can you shrink its area without lowering it?' : 'B is stronger, but the areas are too close to tell apart. Shrink B&rsquo;s area a bit more.'; return null; },
+      msg: 'B needs more force to break, but it breaks sooner, so it absorbs less energy.' }
+];
+
+/* =========================================================
+   QUESTION KINDS
+   ========================================================= */
+const TOTAL = QS.length, NI = INTRO.steps.length;
+const CHIP = { mc: 'Multiple choice', mcpic: 'Multiple choice', predict: 'Predict', hot: 'Tap to choose', steps: 'Find the mistake', cloze: 'Fill the gaps', sort: 'Drag and drop', rank: 'Put in order', match: 'Match', pins: 'Label the graph', calc: 'Calculate', slide: 'Adjust', quick: 'Quick fire' };
+function reshake(e, c) { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); }
+
+function mcCore(els, q, S, instr) {
+    let sel = null;
+    els.forEach((b, i) => b.onclick = () => {
+        if (mode !== 'check' || b.disabled) return;
+        els.forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = i; refresh();
+    });
+    return {
+        instr: instr || 'Choose an answer, then press <b>Check</b>.',
+        start: S && S.start,
+        ready: () => sel !== null,
+        check() {
+            const b = els[sel]; b.classList.remove('sel');
+            if (sel === q.answer) { b.classList.add('right'); els.forEach(x => x.disabled = true); return { ok: true }; }
+            b.classList.add('wrong'); b.disabled = true;
+            const h = q.opts[sel].hint; sel = null; return { ok: false, hint: h };
+        },
+        done: () => { if (S) S.done(els); if (q.after) q.after(els); }
+    };
+}
+function numIn(label) {
+    const i = el('input', 'num-in');
+    Object.assign(i, { type: 'text', inputMode: 'decimal', autocomplete: 'off', spellcheck: false });
+    i.setAttribute('aria-label', label);
+    i.addEventListener('input', () => { i.classList.remove('wrong'); refresh(); });
+    i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!btn.disabled) btn.click(); } });
+    return i;
+}
+function mark(i, ok) { i.classList.remove('wrong'); void i.offsetWidth; if (ok) { i.classList.add('right'); i.disabled = true; } else i.classList.add('wrong'); }
+function mkSlot(want, w, h) { const s = el('span', 'slot'); if (w) s.style.width = w + 'px'; if (h) s.style.height = h + 'px'; s.tabIndex = 0; s.setAttribute('aria-label', 'Empty gap'); s.want = want; return s; }
+/* shared engine for every question where tiles go into single slots */
+function slotGame(slots, pool, tiles, hintFor, multi) {
+    const zones = slots.map(s => ({ el: s, box: s, cap: 1, onPut: () => s.classList.add('filled'), onTake: () => s.classList.remove('filled') }));
+    const D = dnd({ el: pool, box: pool, cap: Infinity, pool: true }, zones, () => { zones.forEach(z => z.el.classList.remove('wrong')); refresh(); });
+    shuffle(tiles).forEach(t => { const tl = D.tile(t.html || t.k); tl.k = t.k; if (t.html) tl.classList.add('card'); if (t.w) tl.style.width = t.w + 'px'; pool.appendChild(tl); });
+    return {
+        ready: () => zones.every(z => z.box.querySelector('.tile')),
+        check() {
+            let hint = null, bad = 0;
+            zones.forEach((z, i) => {
+                const t = z.box.querySelector('.tile'); if (z.locked) return;
+                t.classList.remove('wrong');
+                if (t.k === z.el.want) { t.classList.add('right'); z.locked = true; }
+                else { bad++; reshake(t, 'wrong'); reshake(z.el, 'wrong'); hint = hint || hintFor(i, t.k); }
+            });
+            return bad ? { ok: false, hint: (bad > 1 ? `${bad} ${multi || 'gaps'} need changing. ` : '') + hint } : { ok: true };
+        }
+    };
+}
+function sliderRow(name, o, onInput) {
+    const row = el('div', 'slrow'), nm = el('span', 'nm', name), lo = el('button', '', '&minus;'), hi = el('button', '', '+'), r = el('input'), v = el('span', 'val');
+    Object.assign(r, { type: 'range', min: o.min, max: o.max, step: o.step || 1, value: o.val }); r.setAttribute('aria-label', name);
+    lo.type = hi.type = 'button'; lo.setAttribute('aria-label', name + ' down'); hi.setAttribute('aria-label', name + ' up');
+    const upd = user => { v.textContent = `${r.value} ${o.unit}`; onInput(+r.value, user); };
+    lo.onclick = () => { r.stepDown(); upd(true); }; hi.onclick = () => { r.stepUp(); upd(true); }; r.oninput = () => upd(true);
+    row.append(nm, lo, r, hi, v);
+    return { row, init: () => upd(false), get value() { return +r.value; }, lock() { r.disabled = lo.disabled = hi.disabled = true; } };
+}
+
+const KINDS = {
+    mc(q, body) {
+        const S = q.side && q.side(), g = el('div', 'opts' + (q.kind === 'steps' ? ' steps' : ''));
+        const els = q.opts.map((o, i) => { const b = el('button', 'opt', `<span class="l">${q.kind === 'steps' ? i + 1 : L[i]}</span><span>${o.t}</span>`); g.appendChild(b); return b; });
+        const col = el('div', 'right-col');
+        if (q.quote) col.appendChild(el('div', 'quote', q.quote));
+        col.appendChild(g);
+        if (S) body.append(S.el, col); else { g.classList.add('g2'); body.appendChild(col); }
+        return mcCore(els, q, S, q.instr);
+    },
+    predict(q, body) { return KINDS.mc(q, body); },
+    steps(q, body) { return KINDS.mc(q, body); },
+    mcpic(q, body) {
+        const S = q.side && q.side(), g = el('div', 'pgrid' + (S ? ' g22' : '') + (q.lr ? ' lr' : ''));
+        if (!S) g.style.gridTemplateColumns = `repeat(${q.opts.length}, 1fr)`;
+        const els = q.opts.map((o, i) => { const b = el('button', 'pcard', `<span class="l">${L[i]}</span>${o.p}`); b.setAttribute('aria-label', 'Option ' + L[i]); g.appendChild(b); return b; });
+        if (S) body.append(S.el, g); else body.appendChild(g);
+        return mcCore(els, q, S, q.instr);
+    },
+    hot(q, body) {
+        const S = q.side();
+        const els = q.opts.map((o, i) => { const b = el('button', 'hot', L[i]); b.style.left = o.x + 'px'; b.style.top = o.y + 'px'; b.setAttribute('aria-label', 'Option ' + L[i]); S.el.appendChild(b); return b; });
+        body.appendChild(S.el);
+        return mcCore(els, q, S, 'Tap a letter, then press <b>Check</b>.');
+    },
+    cloze(q, body) {
+        body.classList.add(q.row ? 'rowb' : 'colb');
+        const S = q.side && q.side(), t = el('div', 'cz'), slots = [];
+        q.lines.forEach(ln => {
+            const p = el('p');
+            ln.split(/(\{\w+\})/).forEach(b => { const m = b.match(/^\{(\w+)\}$/); if (m) { const d = q.gaps[m[1]], s = mkSlot(d.want, d.w || 150); s.h = d.h; slots.push(s); p.appendChild(s); } else p.appendChild(el('span', '', b)); });
+            t.appendChild(p);
+        });
+        const pool = el('div', 'pool');
+        if (q.row) { const c = el('div', 'right-col'); c.append(t, pool); body.append(S.el, c); } else { if (S) body.appendChild(S.el); body.append(t, pool); }
+        const G = slotGame(slots, pool, q.bank.map(k => ({ k })), (i, k) => slots[i].h[k] || slots[i].h['*']);
+        return { instr: 'Drag a tile into each gap (or tap a tile, then a gap), then press <b>Check</b>.', start: S && S.start, ready: G.ready, check: G.check, done: () => S && S.done() };
+    },
+    match(q, body) {
+        body.classList.add('colb');
+        const row = el('div', 'mrow'), slots = [];
+        q.cards.forEach(c => { const m = el('div', 'mcard', c.html), s = mkSlot(c.want, 0, q.slotH || 54); m.appendChild(s); slots.push(s); row.appendChild(m); });
+        const pool = el('div', 'pool'); body.append(row, pool);
+        const G = slotGame(slots, pool, q.tiles, (i, k) => q.cards[i].h[k] || q.cards[i].h['*'], 'tiles');
+        return { instr: q.instr || 'Drag each tile to its match (or tap a tile, then a box), then press <b>Check</b>.', ready: G.ready, check: G.check };
+    },
+    pins(q, body) {
+        const S = q.side(), w = el('div', 'pins'); w.appendChild(S.el);
+        const slots = q.pins.map(p => { const s = mkSlot(p.want, p.w, p.ht || 50); s.style.left = p.x + 'px'; s.style.top = p.y + 'px'; w.appendChild(s); return s; });
+        const pool = el('div', 'pool pside'); body.append(w, pool);
+        const G = slotGame(slots, pool, q.tiles, (i, k) => q.pins[i].h[k] || q.pins[i].h['*'], 'labels');
+        return { instr: 'Drag a label into each box (or tap a label, then a box), then press <b>Check</b>.', start: S.start, ready: G.ready, check: G.check, done: S.done };
+    },
+    rank(q, body) {
+        body.classList.add('colb'); if (!q.items[0].after) body.classList.add('rankb'); body.style.gap = '12px';
+        if (q.calc) body.appendChild(calcTools(q.calc));
+        const row = el('div', 'mrow'), slots = q.items.map(it => { const s = mkSlot(it.k, 0, q.h); s.style.flex = '1'; row.appendChild(s); return s; });
+        const pool = el('div', 'pool'); pool.style.cssText = `gap:18px;padding:12px 0;min-height:${q.h + 24}px`;
+        body.append(el('div', 'rends', `<span>${q.lo}</span><i></i><span>${q.hi}</span>`), row, pool);
+        const G = slotGame(slots, pool, q.items.map(it => ({ k: it.k, html: it.html, w: 274 })), () => q.hint, 'cards');
+        return { instr: 'Drag the cards into order (or tap a card, then a box), then press <b>Check</b>.', ready: G.ready, check: G.check,
+            done() { if (q.items[0].after) { pool.innerHTML = ''; q.items.forEach(it => { const d = el('div', 'rlab pop-in', it.after); d.style.cssText = 'flex:1;text-align:center'; pool.appendChild(d); }); } } };
+    },
+    sort(q, body) {
+        const wrap = el('div', 'sort'), pool = el('div', 'pool');
+        const bins = q.bins.map((b, i) => { const e = el('div', 'bin' + (i ? ' pk' : ''), `<h3>${b.t}</h3><div class="area"></div>`); e.tabIndex = 0; return e; });
+        wrap.append(bins[0], pool, bins[1]);
+        if (q.calc) { body.classList.add('colb'); body.style.gap = '12px'; body.appendChild(calcTools(q.calc)); wrap.style.cssText = 'flex:1;min-height:0'; }
+        body.appendChild(wrap);
+        const zones = bins.map((b, i) => ({ el: b, box: b.querySelector('.area'), cap: Infinity, key: q.bins[i].k }));
+        const D = dnd({ el: pool, box: pool, cap: Infinity, pool: true }, zones, () => refresh());
+        shuffle(q.items).forEach(([t, k, h]) => { const tl = D.tile(t); if (/<b>/.test(t)) tl.classList.add('card'); tl.k = k; tl.h = h; pool.appendChild(tl); });
+        return {
+            instr: 'Drag each tile into a group (or tap a tile, then a group), then press <b>Check</b>.',
+            ready: () => !pool.querySelector('.tile'),
+            check() {
+                const wrong = [];
+                zones.forEach(z => z.box.querySelectorAll('.tile').forEach(t => { if (t.k === z.key) { t.classList.remove('wrong'); t.classList.add('right'); } else { reshake(t, 'wrong'); wrong.push(t.h); } }));
+                return wrong.length ? { ok: false, hint: (wrong.length > 1 ? `${wrong.length} tiles need moving. ` : '') + wrong[0] } : { ok: true };
+            }
+        };
+    },
+    calc(q, body) {
+        const S = q.side(), col = el('div', 'right-col'), rows = el('div', 'crows'); col.style.gap = '20px';
+        col.appendChild(calcTools(q.formula));
+        const ins = q.rows.map(r => { const w = el('div', 'crow', `<span>${r.label}</span>`), i = numIn(r.aria); w.append(i, el('span', 'u', r.u)); rows.appendChild(w); return i; });
+        col.appendChild(rows);
+        let pick = null; const pf = [];
+        if (q.choice) {
+            const w = el('div', 'crow', `<span>${q.choice.label}</span>`), d = el('div', 'pf'); w.style.gridTemplateColumns = '1fr auto';
+            q.choice.opts.forEach((t, i) => { const b = el('button', 'opt', t); b.onclick = () => { if (mode !== 'check' || b.disabled) return; pf.forEach(x => x.classList.remove('sel', 'wrong')); b.classList.add('sel'); pick = i; refresh(); }; pf.push(b); d.appendChild(b); });
+            w.appendChild(d); rows.appendChild(w);
+        }
+        body.append(S.el, col);
+        return {
+            instr: q.instr || 'Type a number in each box, then press <b>Check</b>.', start: S.start,
+            ready: () => ins.every(i => i.value.trim() !== '') && (!q.choice || pick !== null),
+            check() {
+                let hint = null, bad = 0;
+                ins.forEach((i, k) => {
+                    if (i.disabled) return; const r = q.rows[k], v = num(i.value);
+                    let h = null;
+                    if (isNaN(v)) h = 'Type a number only.';
+                    else if (!near(v, r.ans, r.tol || 1e-6)) { const m = (r.miss || []).find(x => near(v, x[0], x[2] || 1e-3)); h = m ? m[1] : r.hint; }
+                    mark(i, !h); if (h) { bad++; hint = hint || h; }
+                });
+                if (q.choice && !pf[pick].classList.contains('right')) {
+                    if (pick === q.choice.answer) { pf[pick].classList.remove('sel'); pf[pick].classList.add('right'); pf.forEach(b => b.disabled = true); }
+                    else { bad++; pf[pick].classList.remove('sel'); reshake(pf[pick], 'wrong'); hint = hint || q.choice.hint; pick = null; }
+                }
+                return bad ? { ok: false, hint: (bad > 1 ? `${bad} answers need changing. ` : '') + hint } : { ok: true };
+            },
+            done: S.done
+        };
+    },
+    slide(q, body) {
+        body.classList.add('colb'); let moved = false;
+        const S = q.side(), val = {};
+        const box = el('div'); box.style.cssText = `display:flex;flex-direction:column;gap:6px;width:${q.sw || 1000}px`;
+        const upd = () => q.draw(S.q, val);
+        const sl = q.sliders.map(o => { const r = sliderRow(o.name, o, (v, u) => { val[o.k] = v; if (u) { moved = true; refresh(); } if (Object.keys(val).length === q.sliders.length) upd(); }); box.appendChild(r.row); return r; });
+        body.append(S.el, box); sl.forEach(s => s.init());
+        return { instr: q.instr, ready: () => moved, check() { const h = q.test(val); return h ? { ok: false, hint: h } : { ok: true }; }, done() { sl.forEach(s => s.lock()); S.done(); } };
+    },
+    quick(q, body) {
+        const w = el('div', 'qf'), mid = el('div', 'qfmid'), pic = el('div'), tx = el('div', 'qftxt'), bs = el('div', 'qfbtns');
+        const words = el('div'), dots = el('div', 'qfdots', q.cards.map(() => '<span></span>').join('')); tx.append(words, dots); mid.append(pic, tx); w.append(mid, bs); body.appendChild(w);
+        let i = 0, sel = null, S = null; const order = q.cards;
+        const show = () => {
+            const c = order[i]; sel = null; pic.innerHTML = ''; S = c.side(); pic.appendChild(S.el); words.innerHTML = c.t; words.className = ''; void words.offsetWidth; words.className = 'pop-in';
+            [...dots.children].forEach((d, k) => d.className = k < i ? 'y' : k === i ? 'now' : '');
+            bs.innerHTML = ''; q.words.forEach(k => { const b = el('button', 'opt', k); b.onclick = () => { if (mode !== 'check' || b.disabled) return; [...bs.children].forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = b; refresh(); }; b.k = k; bs.appendChild(b); });
+            S.start();
+        };
+        return {
+            instr: q.instr, start: show, ready: () => sel !== null,
+            check() {
+                const c = order[i], b = sel;
+                b.classList.remove('sel'); sel = null;
+                if (b.k !== c.a) { b.classList.add('wrong'); b.disabled = true; return { ok: false, hint: c.h[b.k] || c.h['*'] }; }
+                b.classList.add('right'); [...bs.children].forEach(x => x.disabled = true); dots.children[i].className = 'y';
+                if (i === order.length - 1) return { ok: true };
+                return { part: true, msg: c.msg, next() { i++; show(); } };
+            }
+        };
+    }
+};
+
+/* ========================== Buckles (localStorage) ======================= */
+/* Same storage and rules as the other checking for understanding pages: one shared
+   'buckles-shared' record, keys namespaced by page, one buckle per question, awarded
+   the first time the question is answered correctly and never again. */
+const PAGE_ID = 'material-properties-cfu';
+const Buckles = {
+    key: 'buckles-shared',
+    posKey: 'pos-' + PAGE_ID,
+    ns(id) { return PAGE_ID + ':' + id; },
+    load() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { return {}; } },
+    save(d) { try { localStorage.setItem(this.key, JSON.stringify(d)); } catch (e) {} },
+    isDone(id) { return !!this.load()[this.ns(id)]; },
+    award(id, n) { const d = this.load(); const k = this.ns(id); if (!d[k]) { d[k] = n; this.save(d); } },
+    total() { return Object.values(this.load()).reduce((a, b) => a + b, 0); },
+    setPos(i) { try { localStorage.setItem(this.posKey, String(i)); } catch (e) {} },
+    getPos() { try { const v = parseInt(localStorage.getItem(this.posKey), 10); return isNaN(v) ? 0 : v; } catch (e) { return 0; } }
+};
+function refreshCount() { $('#buckleCount').textContent = Buckles.total(); }
+function celebrate(n) {
+    const a = $('#award');
+    $('#awardText').textContent = '+' + n + ' Buckle' + (n > 1 ? 's' : '') + '!';
+    a.classList.remove('hide'); a.classList.add('show');
+    burstConfetti();
+    setTimeout(() => { a.classList.remove('show'); a.classList.add('hide'); setTimeout(() => a.classList.remove('hide'), 360); }, 1100);
+}
+function burstConfetti() {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'confetti-canvas';
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d'), dpr = window.devicePixelRatio || 1;
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+    const colors = ['#ea008a', '#1b1f45', '#f7a8d4', '#c3c6d0'], cx = innerWidth / 2, cy = innerHeight / 2, parts = [];
+    for (let i = 0; i < 150; i++) {
+        const angle = Math.random() * Math.PI * 2, speed = 4 + Math.random() * 10;
+        parts.push({ x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 4, size: 5 + Math.random() * 7,
+            color: colors[Math.floor(Math.random() * colors.length)], rot: Math.random() * Math.PI, vrot: (Math.random() - .5) * .3, life: 0 });
+    }
+    const gravity = 0.22, drag = 0.992; let frame = 0;
+    (function tick() {
+        frame++;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        parts.forEach(p => {
+            p.vx *= drag; p.vy = p.vy * drag + gravity; p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life++;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.max(0, 1 - p.life / 95);
+            ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+        });
+        if (frame < 95) requestAnimationFrame(tick); else canvas.remove();
+    })();
+}
+
+/* ---------- flow ---------- */
+/* si counts the recap steps first, then the questions */
+let si = 0, qi = 0, mode = 'check', cur = null, IS = null, partNext = null;
+const popBtn = () => { btn.classList.remove('pop-in'); void btn.offsetWidth; btn.classList.add('pop-in'); };
+function go(n) { si = n; Buckles.setPos(si); if (si < NI) intro(); else if (si < NI + TOTAL) { qi = si - NI; render(); } else finish(); }
+function intro() {
+    mode = 'intro'; cur = null; $('#stage').classList.add('intro');
+    if (!IS || !document.body.contains(IS.el)) { content.innerHTML = ''; const c = el('div', 'center'); IS = INTRO.make(); c.appendChild(IS.el); content.appendChild(c); }
+    runId++; INTRO.steps[si].show(IS.q); say(INTRO.steps[si].t);
+    progress.style.width = '0'; btn.hidden = false; btn.disabled = false; btn.classList.remove('pop-in');
+    btn.textContent = si === NI - 1 ? 'Start' : 'Next'; backBtn.hidden = false; backBtn.style.visibility = si ? 'visible' : 'hidden';
+}
+function render() {
+    runId++; mode = 'check'; IS = null; backBtn.hidden = true; $('#stage').classList.remove('intro');
+    content.innerHTML = '';
+    const q = QS[qi];
+    counter.innerHTML = `Question <b>${qi + 1}</b> / ${TOTAL}`;
+    progress.style.width = (qi / TOTAL * 100) + '%';
+    const wrap = el('div', 'q');
+    wrap.appendChild(el('div', 'qhead', `<div class="qtitle">${q.title}</div><div class="tchip">${q.chip || CHIP[q.kind]}</div><div class="sctag">${q.sc}</div>`));
+    wrap.appendChild(el('div', 'prompt', q.prompt));
+    const body = el('div', 'body'); wrap.appendChild(body); content.appendChild(wrap);
+    cur = KINDS[q.kind](q, body);
+    say(Buckles.isDone(q.id) ? `${cur.instr} You&rsquo;ve already earned this buckle.` : cur.instr);
+    btn.hidden = false; btn.classList.remove('pop-in'); btn.textContent = 'Check';
+    refresh();
+    if (cur.start) cur.start();
+    if (typeof Calc !== 'undefined') Calc.tidy();
+}
+function refresh() { if (mode === 'check' && cur) btn.disabled = !cur.ready(); }
+function check() {
+    const r = cur.check(), q = QS[qi];
+    if (r.part) { say(`<b>Correct.</b> ${r.msg}`); mode = 'part'; partNext = r.next; btn.disabled = false; btn.textContent = 'Next'; popBtn(); return; }
+    if (!r.ok) { say(`<b class="no">Not quite.</b> ${r.hint}`); refresh(); return; }
+    say(`<b>Correct.</b> ${q.msg}`);
+    if (!Buckles.isDone(q.id)) { Buckles.award(q.id, 1); refreshCount(); celebrate(1); }
+    mode = 'next'; btn.disabled = false; btn.textContent = qi === TOTAL - 1 ? 'Finish' : 'Next'; popBtn();
+    if (cur.done) cur.done();
+}
+btn.onclick = () => {
+    if (btn.disabled) return;
+    if (mode === 'check') check();
+    else if (mode === 'part') { mode = 'check'; btn.textContent = 'Check'; btn.classList.remove('pop-in'); say(cur.instr); partNext(); refresh(); }
+    else go(si + 1);
+};
+backBtn.onclick = () => { if (si > 0) go(si - 1); };
+function finish() {
+    runId++; IS = null; backBtn.hidden = true; $('#stage').classList.remove('intro');
+    content.innerHTML = ''; btn.hidden = true; counter.innerHTML = '<b>Complete</b>'; progress.style.width = '100%';
+    const n = QS.filter(q => Buckles.isDone(q.id)).length;
+    say('Take a screenshot of this screen and paste it into Stile as evidence of your work.');
+    const c = el('div', 'center');
+    const card = el('div', 'scorecard pop-in', `<img src="buckle.svg" alt="" class="done-buckle" onerror="this.style.display='none'"><div class="big">${n} / ${TOTAL}</div><div class="dlbl">Buckles earned</div>`);
+    const again = el('button', 'again', 'Start again'); again.onclick = () => go(0);
+    c.append(card, again); content.appendChild(c);
+}
+/* ---------- drag and drop (drag, or tap a tile then tap a target) ---------- */
+function dnd(pool, zones, onChange) {
+    let sel = null;
+    const all = () => [pool, ...zones];
+    const zoneOf = t => all().find(z => z.box.contains(t));
+    const armAll = on => zones.forEach(z => z.el.classList.toggle('armed', on && !z.locked));
+    const deselect = () => { if (sel) sel.classList.remove('sel'); sel = null; armAll(false); };
+    function moveTo(t, z) {
+        const from = zoneOf(t);
+        t.style.transform = ''; t.classList.remove('wrong');
+        z.box.appendChild(t);
+        if (from && from !== z && from.onTake) from.onTake(t);
+        if (z.onPut) z.onPut(t);
+        deselect(); onChange();
+    }
+    function put(t, z) {
+        const from = zoneOf(t);
+        if (z.locked || from === z) { t.style.transform = ''; return; }
+        if (z.cap === 1) {
+            const ex = z.box.querySelector('.tile');
+            if (ex) { if (ex.classList.contains('right')) { t.style.transform = ''; return; } moveTo(ex, pool); }
+        }
+        moveTo(t, z);
+    }
+    const hit = (x, y) => all().find(z => { const r = z.el.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+    all().forEach(z => {
+        const act = () => { if (sel && !z.locked) put(sel, z); };
+        z.el.addEventListener('click', act);
+        z.el.addEventListener('keydown', e => { if (e.target === z.el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(); } });
+    });
+    function tile(text) {
+        const t = el('span', 'tile', text);
+        t.tabIndex = 0; t.setAttribute('role', 'button');
+        const tap = () => {
+            if (t.classList.contains('right')) return;
+            t.style.transform = '';
+            const z = zoneOf(t);
+            if (z !== pool) { if (sel && !z.locked) put(sel, z); else put(t, pool); return; }
+            if (sel === t) { deselect(); return; }
+            deselect(); sel = t; t.classList.add('sel'); armAll(true);
+        };
+        t.addEventListener('click', e => e.stopPropagation());
+        t.addEventListener('pointerdown', e => {
+            if (t.classList.contains('right') || e.button > 0) return;
+            e.preventDefault(); e.stopPropagation(); t.setPointerCapture(e.pointerId);
+            const sx = e.clientX, sy = e.clientY; let moved = false;
+            const move = ev => {
+                const dx = ev.clientX - sx, dy = ev.clientY - sy;
+                if (!moved && Math.hypot(dx, dy) > 6) { moved = true; t.classList.add('drag'); }
+                if (!moved) return;
+                t.style.transform = `translate(${dx / scaleK}px, ${dy / scaleK}px)`;
+                const h = hit(ev.clientX, ev.clientY);
+                all().forEach(z => z.el.classList.toggle('hover', z === h));
+            };
+            const up = ev => {
+                t.removeEventListener('pointermove', move); t.removeEventListener('pointerup', up); t.removeEventListener('pointercancel', up);
+                t.classList.remove('drag'); all().forEach(z => z.el.classList.remove('hover'));
+                if (!moved) { tap(); return; }
+                const h = hit(ev.clientX, ev.clientY);
+                if (h) put(t, h); else t.style.transform = '';
+            };
+            t.addEventListener('pointermove', move); t.addEventListener('pointerup', up); t.addEventListener('pointercancel', up);
+        });
+        t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); tap(); } });
+        return t;
+    }
+    return { tile };
+}
+
+/* ---------- scale to window ---------- */
+function fit() {
+    const st = $('#stage');
+    scaleK = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    st.style.transform = `scale(${scaleK})`;
+    st.style.margin = `${(720 * scaleK - 720) / 2}px ${(1280 * scaleK - 1280) / 2}px`;
+}
+window.addEventListener('resize', () => { fit(); if (typeof Calc !== 'undefined') Calc.tidy(); });
+window.addEventListener('storage', e => { if (e.key === 'buckles-shared') refreshCount(); });
+fit(); refreshCount();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fit(); go(Math.min(Buckles.getPos(), NI + TOTAL)); });
+</script>
+</body>
+</html>
