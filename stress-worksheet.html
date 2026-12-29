@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stress Worksheet</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231b1f45' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23fff' d='M5 2h22v28H5z'/%3E%3Cpath fill='%231b1f45' d='M10 24h12v2H10z'/%3E%3Cpath fill='%23ea008a' d='M7.5 14.5l3-3 3.5 3.5 7.5-8 3 3L14 21z'/%3E%3C/svg%3E">
+<style>
+:root{
+  --navy:#1b1f45; --pink:#ea008a; --mid:#5a6090; --soft:#a9aed0; --tint:#eef0f7; --line:#cfd3e6;
+  --pinktint:#fbd3ea; --ok:#00754a; --okbg:#e3f4ec; --no:#b8141f; --nobg:#fcebec; --part:#9a5200; --partbg:#fdf1e0;
+}
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Helvetica,"Helvetica Neue",Arial,sans-serif;font-size:18px;line-height:1.45;color:var(--navy);background:#fff;font-kerning:normal;letter-spacing:.002em}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;background:none;border:0;text-align:left}
+:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+h1,h2,h3{font-weight:700;line-height:1.12;text-wrap:balance}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:Helvetica,"Helvetica Neue",Arial,sans-serif}
+.hide{display:none!important}
+
+/* shell */
+.top{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:12px 40px;border-bottom:3px solid var(--navy);background:#fff}
+.top b{font-size:17px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps button{width:36px;height:36px;text-align:center;font-weight:700;font-size:16px;border:2px solid var(--line);color:var(--mid);transition:background .25s,color .25s,border-color .25s}
+.steps button:hover{border-color:var(--navy)}
+.steps button.done{background:var(--navy);border-color:var(--navy);color:#fff}
+.steps button.now{border-color:var(--pink);box-shadow:inset 0 0 0 2px var(--pink)}
+.steps button.now:not(.done){color:var(--pink)}
+.foot{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:16px;padding:12px 40px;background:#fff;border-top:1px solid var(--line);z-index:20}
+.btn{display:inline-block;padding:13px 26px;font-weight:700;font-size:18px;border:2px solid var(--navy);background:#fff;transition:background .18s,color .18s,border-color .18s}
+.btn:hover{background:var(--tint)}
+.btn.main{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn.main:hover{background:var(--navy);border-color:var(--navy)}
+.btn.small{padding:8px 16px;font-size:16px}
+
+/* question layout */
+.q{display:grid;grid-template-columns:minmax(230px,3fr) 9fr;gap:48px;max-width:1320px;margin:0 auto;padding:32px 40px 110px}
+.q .side .n{font-size:84px;font-weight:700;line-height:.9;color:var(--pink);margin-bottom:18px;animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+.q .side h2{font-size:28px;margin-bottom:14px;animation:rise .5s .06s cubic-bezier(.2,.7,.2,1) both}
+.q .side p{max-width:34ch;margin-bottom:12px;animation:rise .5s .12s cubic-bezier(.2,.7,.2,1) both}
+.q .side .how{font-size:16px;color:var(--mid)}
+.fresh{animation:rise .5s .12s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+.rows{border-top:3px solid var(--navy)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}
+.row>span:first-child{flex:1}
+input.num{width:110px;padding:9px 12px;border:2px solid var(--soft);font-weight:700;background:#fff}
+input:focus,textarea:focus{outline:0;border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}
+.unit{display:inline-block;min-width:46px;padding-left:8px;font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{padding:9px 15px;border:2px solid var(--soft);font-weight:700;font-size:17px;transition:background .18s,color .18s,border-color .18s}
+.opt:hover{border-color:var(--navy)}
+.opt.on{background:var(--navy);border-color:var(--navy);color:#fff;animation:pop .28s}
+.hint{margin-top:18px;min-height:44px}
+.hint b{font-size:20px}
+
+/* chips and slots */
+.bank{display:flex;flex-wrap:wrap;gap:10px;padding:14px;border:2px solid var(--navy);min-height:76px;margin-bottom:22px;align-items:center}
+.bank .empty{color:var(--mid);font-size:16px}
+.chip{background:var(--navy);color:#fff;padding:11px 16px;font-weight:700;font-size:17px;line-height:1.25;touch-action:none;user-select:none;-webkit-user-select:none;border:3px solid var(--navy);transition:background .15s,border-color .15s}
+.chip:hover{background:#2d3369}
+.chip.sel{background:var(--pink);border-color:var(--pink)}
+.chip.placed{animation:pop .3s}
+.ghost{position:fixed;z-index:99;pointer-events:none;opacity:.93;box-shadow:0 10px 26px rgba(27,31,69,.35)}
+.lift{opacity:.3}
+.slot{border:2px dashed var(--mid);background:var(--tint);min-height:50px;color:var(--mid);font-size:16px;text-align:center;transition:background .15s,border-color .15s}
+.ready .slot,.ready .bin{border-color:var(--pink);background:#fff4fa}
+.over{background:var(--pinktint)!important}
+.bins{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.bin{border:2px dashed var(--mid);background:var(--tint);padding:14px;min-height:230px;display:flex;flex-direction:column;gap:10px;transition:background .15s,border-color .15s}
+.bin h3{font-size:21px}
+.bin h3 span{color:var(--pink);font-size:26px;margin-right:6px}
+.bin .drop{padding:8px 0;color:var(--mid);font-size:16px}
+.passage{font-size:22px;line-height:2.45;border-left:6px solid var(--pink);padding:0 0 0 24px;max-width:44em}
+.passage .slot,.passage .chip{display:inline-block;min-width:148px;min-height:42px;padding:5px 12px;line-height:1.3;text-align:center;vertical-align:middle}
+.sym{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:12px 16px;align-items:center;max-width:760px;border-top:3px solid var(--navy);padding-top:12px}
+.sym .hd{font-size:16px;font-weight:700;color:var(--mid)}
+.sym .nm{font-weight:700;font-size:21px}
+.sym .slot,.sym .chip{width:100%;min-height:62px;text-align:center;font-size:20px}
+.sym .slot{font-size:16px}
+.bank .chip.symb{min-width:88px;text-align:center;font-size:20px}
+
+/* label diagram */
+.lab{position:relative;max-width:820px}
+.lab .slot,.lab .chip{position:absolute;width:21%;min-height:46px;padding:6px 4px;text-align:center;transform:translate(-50%,-50%)}
+.lab .chip.placed{animation:none}
+
+/* rank */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.gchip{background:#fff!important;color:var(--navy);padding:8px;width:100%}
+.gchip:hover{background:var(--tint)!important}
+.bank.g4{align-items:stretch;min-height:150px}
+.rank .slot{width:100%;aspect-ratio:200/130;font-size:17px}
+.rank .cap{font-weight:700;padding-top:8px;border-top:3px solid var(--navy);margin-bottom:8px;font-size:17px}
+
+/* cards: sliders and hotspots */
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.build{border-top:3px solid var(--navy);padding-top:12px}
+.build h3{font-size:19px;min-height:3.75em;line-height:1.25}
+.build h3.s{min-height:0;margin-bottom:6px}
+.build label{display:flex;justify-content:space-between;align-items:center;font-size:16px;margin-top:10px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--navy)}
+input[type=range]::-moz-range-track{height:4px;background:var(--navy)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:28px;margin-top:-12px;background:var(--pink);border:0}
+input[type=range]::-moz-range-thumb{width:22px;height:28px;background:var(--pink);border:0;border-radius:0}
+input[type=range]:focus{box-shadow:none}
+input[type=range]:focus-visible{outline:3px solid var(--pink)}
+.hot{cursor:pointer;transition:fill .18s}
+.hot:focus{outline:0}
+.hot:focus-visible{stroke:var(--pink);stroke-width:4}
+.face:not(.on):hover{fill:#f7bfe0}
+.pin:hover rect.pb{fill:var(--mid)}
+.pin.on:hover rect.pb{fill:var(--pink)}
+.abc{margin-top:8px}
+.abc .opt{flex:1;text-align:center}
+
+.two{display:grid;grid-template-columns:1.05fr 1fr;gap:36px;align-items:start}
+.lines{border-top:3px solid var(--navy);margin-bottom:22px}
+.ln{display:grid;grid-template-columns:84px 1fr;gap:12px;width:100%;padding:13px 14px;border-bottom:1px solid var(--line);font-size:20px;transition:background .18s,color .18s}
+.ln span:first-child{font-size:16px;color:var(--mid);font-weight:700;align-self:center}
+.ln:hover{background:var(--tint)}
+.ln.on{background:var(--navy);color:#fff}
+.ln.on span:first-child{color:#fff}
+.fill{width:100%;border-collapse:collapse;font-size:18px;table-layout:fixed}
+.fill th{font-size:16px;color:var(--navy);padding:0 10px 10px 0;border-bottom:3px solid var(--navy);width:auto!important;vertical-align:bottom;text-align:left;line-height:1.25}
+.fill td{padding:14px 10px 14px 0;width:auto!important;vertical-align:middle;border-bottom:1px solid var(--line)}
+.fill input.num{width:92px}
+.fill th:first-child{width:12%!important}
+.ref{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+.ref div{background:var(--navy);color:#fff;padding:12px 16px;font-size:16px;line-height:1.3}
+.ref b{display:block;font-size:30px;line-height:1.1}
+textarea{width:100%;min-height:104px;padding:14px;border:2px solid var(--soft);resize:vertical;line-height:1.5}
+.starters{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+.starters button{font-size:16px;padding:7px 12px;background:var(--tint);border:1px solid var(--line)}
+.starters button:hover{border-color:var(--navy)}
+.count{font-size:15px;color:var(--mid);text-align:right}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px;max-width:640px}
+.pick button{border:3px solid var(--line);padding:10px 12px;font-weight:700;transition:border-color .18s,background .18s}
+.pick button:hover{border-color:var(--navy)}
+.pick button.on{border-color:var(--pink);background:#fff4fa}
+.pick .tag{display:block;padding-top:4px}
+
+/* start */
+.start{display:grid;grid-template-columns:1fr 1.35fr;gap:56px;max-width:1320px;margin:0 auto;padding:44px 40px;min-height:100vh;align-items:center}
+.start h1{font-size:clamp(64px,9vw,128px);line-height:.98;margin-bottom:34px;color:var(--pink)}
+
+/* ready page */
+.ready-page{max-width:900px;margin:0 auto;padding:44px 40px 120px}
+.ready-page h2{font-size:44px;margin-bottom:12px}
+.ready-page>p{margin-bottom:24px;max-width:36em}
+.ready-page .list{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;border-top:3px solid var(--navy);margin-bottom:28px}
+.ready-page .list button{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.ready-page .list button:hover{color:var(--pink)}
+.st{font-weight:700;font-size:16px;white-space:nowrap}
+.st.y{color:var(--ok)} .st.n{color:var(--no)}
+
+/* results */
+.res{max-width:1240px;margin:0 auto;padding:18px 32px 90px}
+.snap{background:var(--pink);color:#fff;display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;padding:14px 24px;margin-bottom:14px}
+.snap svg{width:50px;height:50px}
+.snap strong{display:block;font-size:24px;line-height:1.2}
+.snap span{font-size:18px;font-weight:700}
+.keys{background:#fff;color:var(--navy);padding:9px 14px;font-size:15px;line-height:1.35;max-width:270px}
+.keys b{display:block;font-size:17px}
+.frame{position:relative;padding:18px 24px;background:#fff}
+.frame i{position:absolute;width:44px;height:44px;border:0 solid var(--pink);animation:corner 1.1s cubic-bezier(.2,.8,.2,1) both}
+.frame i:nth-of-type(1){left:0;top:0;border-width:6px 0 0 6px;--x:40px;--y:40px}
+.frame i:nth-of-type(2){right:0;top:0;border-width:6px 6px 0 0;--x:-40px;--y:40px}
+.frame i:nth-of-type(3){left:0;bottom:0;border-width:0 0 6px 6px;--x:40px;--y:-40px}
+.frame i:nth-of-type(4){right:0;bottom:0;border-width:0 6px 6px 0;--x:-40px;--y:-40px}
+@keyframes corner{from{opacity:0;transform:translate(var(--x),var(--y))}to{opacity:1;transform:none}}
+.shead{display:flex;justify-content:space-between;gap:24px;align-items:flex-end;padding-bottom:10px;border-bottom:3px solid var(--navy)}
+.shead h1{font-size:32px}
+.shead p{font-size:16px;margin-top:4px}
+.big{font-size:58px;font-weight:700;line-height:.9;white-space:nowrap}
+.big small{font-size:27px;color:var(--mid)}
+.secs{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:10px 0 12px}
+.sec div:first-child{display:flex;justify-content:space-between;font-weight:700;font-size:16px;margin-bottom:5px}
+.bar{height:9px;background:var(--tint)}
+.bar span{display:block;height:100%;background:var(--navy);transform-origin:left;animation:grow 1s .2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tile{padding:8px 10px;border-left:5px solid;font-size:15px;line-height:1.25;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tile b{white-space:nowrap;font-size:17px}
+.full{background:var(--okbg);border-color:var(--ok)} .full b{color:var(--ok)}
+.some{background:var(--partbg);border-color:var(--part)} .some b{color:var(--part)}
+.none{background:var(--nobg);border-color:var(--no)} .none b{color:var(--no)}
+.wr{display:grid;grid-template-columns:1.9fr 1fr;gap:28px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:16px;line-height:1.4}
+.wr h3{font-size:16px;margin-bottom:3px}
+.wr p{overflow-wrap:anywhere}
+.checkh{margin:44px 0 6px;font-size:36px}
+.rev{padding:22px 0 26px;border-top:3px solid var(--navy);margin-top:22px;scroll-margin-top:10px}
+.rev .rh{display:flex;justify-content:space-between;gap:20px;align-items:baseline;margin-bottom:12px}
+.rev h3{font-size:23px}
+.score{font-weight:700;padding:3px 10px;border-left:5px solid;white-space:nowrap}
+.score.full{color:var(--ok)} .score.some{color:var(--part)} .score.none{color:var(--no)}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:17px}
+th{text-align:left;font-size:15px;color:var(--mid);padding:6px 12px 6px 0;border-bottom:1px solid var(--navy)}
+td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child,th:first-child{width:40%}
+th:nth-child(2){width:24%}
+.mk{display:inline-grid;grid-template-columns:20px auto;gap:9px;align-items:start;font-weight:700}
+.mk svg{width:20px;height:20px;margin-top:2px}
+.mk.y{color:var(--ok)} .mk.n{color:var(--no)}
+.why{margin-top:14px;padding:12px 18px;background:var(--tint);max-width:62em}
+.gr{margin-top:18px;max-width:900px}
+.gr figcaption{font-weight:700;font-size:16px;margin-bottom:4px}
+.model{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:18px}
+.model h4{font-size:16px;margin-bottom:6px}
+.model>div>p{padding:12px 16px;background:var(--tint);overflow-wrap:anywhere}
+.selfc{margin-top:18px}
+.selfc label{display:flex;gap:12px;align-items:center;padding:7px 0;cursor:pointer}
+.selfc input{width:24px;height:24px;accent-color:var(--pink)}
+.end{background:var(--pink);color:#fff;padding:24px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;margin-top:20px}
+.end strong{font-size:23px;line-height:1.25;max-width:27em}
+.end .btn{border-color:#fff;color:var(--navy)}
+.again{margin-top:26px}
+.stick{position:fixed;left:0;right:0;bottom:0;background:var(--navy);color:#fff;padding:10px 32px;display:flex;justify-content:space-between;align-items:center;gap:20px;transform:translateY(100%);transition:transform .35s;z-index:30;visibility:hidden}
+.stick.show{transform:none;visibility:visible}
+.stick .btn{padding:9px 18px;font-size:16px}
+
+@media(max-width:1000px){
+  .q{grid-template-columns:1fr;gap:22px;padding:22px 20px 110px}
+  .q .side .n{font-size:52px;margin-bottom:8px}
+  .q .side p{max-width:none}
+  .top,.foot{padding:10px 20px}
+  .start{grid-template-columns:1fr;gap:28px;padding:28px 20px;min-height:0}
+  .g3{grid-template-columns:1fr;max-width:460px}
+  .build h3{min-height:0}
+  .two{grid-template-columns:1fr}
+  .res{padding:14px 14px 90px}
+}
+@media(max-width:700px){
+  .steps button{width:28px;height:30px;font-size:14px}
+  .steps{gap:4px}.top b{display:none}
+  .row{flex-direction:column;align-items:flex-start;gap:10px}
+  .bins,.model,.wr,.ready-page .list{grid-template-columns:1fr;gap:14px}
+  .bin{min-height:120px}
+  .g4{grid-template-columns:1fr 1fr}
+  .tiles{grid-template-columns:1fr 1fr}
+  .snap{grid-template-columns:auto 1fr;gap:12px;padding:12px}.keys{grid-column:1/-1;max-width:none}
+  .snap strong{font-size:19px}.snap span{font-size:16px}
+  .secs{grid-template-columns:1fr;gap:8px}
+  .frame{padding:16px}.shead h1{font-size:23px}.big{font-size:42px}
+  .lab .slot,.lab .chip{font-size:12px;width:25%;min-height:34px;padding:2px}
+  .passage{font-size:19px;padding-left:14px}
+  .passage .slot,.passage .chip{min-width:110px}
+  .sym{grid-template-columns:1.2fr 1fr 1fr;gap:8px}.sym .nm{font-size:16px}
+  .sym .slot,.sym .chip,.bank .chip.symb{font-size:16px;padding:8px 4px;min-width:0}
+  .ref div{padding:8px 10px;font-size:14px}.ref b{font-size:22px}
+  .fill{font-size:15px}.fill th{font-size:13px}.fill input.num{width:58px;padding:7px 5px}
+  .ln{font-size:17px;grid-template-columns:60px 1fr}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+'use strict';
+var NAVY='#1b1f45',PINK='#ea008a',FRONT='#a9aed0',TOP='#dfe2ef',SIDE='#7c82b0',DEEP='#4c5185';
+var HOW='Select a card, then select where it goes. You can also drag.';
+
+var TITLE='Stress',KEY='stress-worksheet-v1',CHOICE='My chosen fix';
+var SECS=['Explain stress','Calculate stress','Find the weakest part'];
+var FOCUS=[
+  'Go back over what stress means: how much force each square millimetre has to carry inside a material.',
+  'Find the cut face first, at a right angle to the force. Then divide the force by that area.',
+  'Look for the smallest cross-sectional area. Check every side, and subtract any holes.'
+];
+var PERFECT='Every answer was correct. Try finding the weakest part of something on your desk.';
+function blank(){return{q1:{},q2:{},q3:[],q4:['','',''],q4n:['','',''],q5:['','',''],q6:[0,''],q7:[[4,4,0],[4,4,0],[4,4,0]],q8:['','',''],q9:['','','',''],q10:'',q10t:'',self:[0,0,0]};}
+
+/* ---------- data ---------- */
+var Q1T=['Stress is how much ',['a','force'],' each square millimetre has to carry. It is like pressure, but it happens ',['b','inside'],' a material. To calculate it, divide the force by the cross-sectional ',['c','area'],'. Stress is measured in ',['d','megapascals'],'. If the force stays the same, a smaller area means ',['e','more'],' stress.'];
+var Q1B=['more','newtons','area','inside','length','megapascals','less','force'];
+var Q1C={a:'How much \u2026 each square millimetre carries',b:'It happens \u2026 a material',c:'Divide by the cross-sectional \u2026',d:'Stress is measured in \u2026',e:'A smaller area means \u2026 stress'};
+var Q2=[['Stress','s','\u03c3','MPa'],['Force','f','F','N'],['Cross-sectional area','a','A','mm\u00b2']];
+var Q2B=['N','A','MPa','\u03c3','mm\u00b2','F'];
+var Q3=[['If the force doubles and the area stays the same, the stress doubles.',true,'Each square millimetre now carries twice the force.'],
+        ['Making a bar longer lowers the stress when you pull on its ends.',false,'Length does not change the cut face, so the area and the stress stay the same.'],
+        ['Stress and pressure are both calculated by dividing force by area.',true,'Pressure acts on a surface. Stress acts inside a material.'],
+        ['A part usually breaks where it has the most material.',false,'It breaks where the stress is highest. That is usually where there is the least material.']];
+var FACES={front:['Front','40 \u00d7 5',200],top:['Top','40 \u00d7 10',400],side:['Side','10 \u00d7 5',50]};
+var Q4=[['Pulled sideways','side','x'],['Pulled up and down','top','y'],['Pulled front to back','front','z']];
+var Q5=[['Weight of the mass','N',294,'30 \u00d7 9.8 = 294 N'],['Cross-sectional area of the strap','mm\u00b2',21,'7 \u00d7 3 = 21 mm\u00b2'],['Stress in the strap','MPa',14,'294 \u00f7 21 = 14 MPa']];
+var Q6L=['A = 80 \u00d7 6 = 480 mm\u00b2','\u03c3 = F \u00f7 A','\u03c3 = 240 \u00f7 480','\u03c3 = 0.5 MPa'];
+var Q7=[['Carry 480 N with a stress of exactly 12 MPa',40,'Any cut face with an area of 40 mm\u00b2, such as 8 mm \u00d7 5 mm','480 \u00f7 12 = 40 mm\u00b2'],
+        ['Carry 540 N with a stress of exactly 18 MPa',30,'Any cut face with an area of 30 mm\u00b2, such as 10 mm \u00d7 3 mm','540 \u00f7 18 = 30 mm\u00b2'],
+        ['Carry the same force as a 10 mm \u00d7 4 mm bar, with half the stress',80,'Any cut face with an area of 80 mm\u00b2, such as 10 mm \u00d7 8 mm','Half the stress needs double the area: 2 \u00d7 40 = 80 mm\u00b2']];
+var Q8=[['Design 1','B','A: 18 \u00d7 3 = 54 mm\u00b2, B: 8 \u00d7 3 = 24 mm\u00b2, C: 12 \u00d7 3 = 36 mm\u00b2'],
+        ['Design 2','C','A: 24 \u00d7 3 = 72 mm\u00b2, B: 12 \u00d7 3 = 36 mm\u00b2, C: (24 \u2212 16) \u00d7 3 = 24 mm\u00b2'],
+        ['Design 3','C','A: 8 \u00d7 6 = 48 mm\u00b2, B: 16 \u00d7 6 = 96 mm\u00b2, C: 16 \u00d7 2 = 32 mm\u00b2']];
+var Q9=[['Width of plastic left beside the hole, in total','mm',12,'20 \u2212 8 = 12 mm'],['Area at the hole','mm\u00b2',48,'12 \u00d7 4 = 48 mm\u00b2'],['Stress at the hole','MPa',5,'240 \u00f7 48 = 5 MPa'],['Stress in the solid part','MPa',3,'240 \u00f7 (20 \u00d7 4) = 3 MPa']];
+var STARTERS=['I would choose fix','The link snaps at the neck because','The other fix does not work because'];
+var MODEL='I would choose fix B. The link snaps at the neck because it has the smallest cross-sectional area, so the stress is highest there. Fix B makes that area larger, so each square millimetre carries less force. Fix A does not change the neck, so the link would still snap there.';
+var CRIT=['I named the neck as the smallest cross-sectional area.','I explained how the area changes the stress.','I explained why the other fix does not work.'];
+
+/* ---------- diagrams ---------- */
+function faceBlock(i,pickd,live){ /* the 40 x 10 x 5 block, pulled along one axis */
+  var ax=Q4[i][2],x=62,y=122,w=150,h=44,dx=52,dy=-42,s='';
+  function f(id,pts,col){var on=pickd===id,d=FACES[id];return poly(pts,on?PINK:col,'stroke="#fff" stroke-width="2"'+(live?' class="hot face'+(on?' on':'')+'" data-f="'+id+'" data-i="'+i+'" tabindex="0" role="button" aria-pressed="'+on+'" aria-label="'+d[0]+' face, '+d[1]+' mm"':''));}
+  if(ax==='x')s+=arrow(x+20,y+h/2+dy/2,x-46,y+h/2+dy/2);
+  if(ax==='y')s+=arrow(x+w/2+dx/2,y+h-4,x+w/2+dx/2,y+h+46);
+  if(ax==='z')s+=arrow(x+w/2+dx-10,y+dy+20,x+w/2+dx+36,y+dy-32);
+  s+=f('top',[[x,y],[x+dx,y+dy],[x+w+dx,y+dy],[x+w,y]],TOP);
+  s+=f('side',[[x+w,y],[x+w+dx,y+dy],[x+w+dx,y+h+dy],[x+w,y+h]],SIDE);
+  s+=f('front',[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],FRONT);
+  var fc=pickd==='front'?'#fff':NAVY;
+  s+=dim(x+13,y+3,x+13,y+h-3,fc)+tx(x+22,y+h/2+6,'5 mm',{a:'start',s:16,c:fc});
+  s+=dim(x,y+h+14,x+w,y+h+14)+(ax==='y'?tx(x+28,y+h+33,'40 mm',{s:16}):tx(x+w/2+(ax==='z'?46:0),y+h+33,'40 mm',{s:16}));
+  s+=dim(x+w+10,y+h+6,x+w+dx+8,y+h+dy+8)+tx(x+w+dx/2+17,y+h-2,'10 mm',{a:'start',s:16});
+  if(ax==='x')s+=arrow(x+w+dx/2+4,y+h/2+dy/2,x+w+dx/2+70,y+h/2+dy/2);
+  if(ax==='y')s+=arrow(x+w/2+dx/2,y+dy/2,x+w/2+dx/2,y+dy/2-62);
+  if(ax==='z')s+=arrow(x+w/2+30,y+h/2-6,x+w/2-22,y+h/2+54);
+  return svg(330,226,s,Q4[i][0]+'. A block 40 mm long, 10 mm deep and 5 mm high.','0 28 330 200');
+}
+function strapFig(){
+  var x=130,y=80,w=112,h=170,dx=36,dy=-28,s='';
+  s+=poly([[x+w,y+dy/2],[x+w+dx,y+dy/2],[x+w+dx,y+h+dy],[x+w,y+h]],SIDE)+rect(x,y-20,w,h+20,FRONT);
+  s+=poly([[x-34,28],[x+2,0],[x+w+70,0],[x+w+34,28]],SIDE)+poly([[x+w+34,28],[x+w+70,0],[x+w+70,46],[x+w+34,74]],NAVY)+rect(x-34,28,w+68,46,DEEP);
+  s+='<path d="M'+x+' 162h'+w+'l'+dx+' '+dy+'" fill="none" stroke="'+PINK+'" stroke-width="4"/><path d="M'+x+' 162l'+dx+' '+dy+'h'+w+'" fill="none" stroke="'+PINK+'" stroke-width="3" stroke-dasharray="6 5"/>';
+  s+=dim(x+2,182,x+w-2,182)+tx(x+w/2,205,'7 mm',{s:20})+dim(x+w+10,172,x+w+dx+8,144)+tx(x+w+dx+8,178,'3 mm',{s:20,a:'start'});
+  s+=rect(x+w/2-7,h+y,14,34,DEEP)+poly([[x-20,284],[x+w+20,284],[x+w+44,396],[x-44,396]],NAVY)+tx(x+w/2,352,'30 kg',{s:34,c:'#fff'});
+  return svg(400,400,s,'A strap 7 mm wide and 3 mm thick holds a 30 kg mass.');
+}
+function gridFace(i){ /* cut face drawn in square millimetres */
+  var v=A().q7[i],u=17,w=v[0]*u,h=v[1]*u,x=(260-w)/2,y=(182-h)/2,s=rect(x,y,w,h,NAVY),k;
+  for(k=1;k<v[0];k++)s+='<path d="M'+(x+k*u)+' '+y+'v'+h+'" stroke="#fff"/>';
+  for(k=1;k<v[1];k++)s+='<path d="M'+x+' '+(y+k*u)+'h'+w+'" stroke="#fff"/>';
+  return svg(260,182,rect(0,0,260,182,'#eef0f7')+s,'Cut face '+v[0]+' mm wide and '+v[1]+' mm thick');
+}
+function weak(i,pk,live){
+  var s='',xs=[84,164,240],cy=118,W=320,lab,bot='3 mm thick',top=46,end=182;
+  if(i===0){
+    s+='<path d="M44 '+(cy-54)+'H124V'+(cy-24)+'H204V'+(cy-36)+'H276V'+(cy+36)+'H204V'+(cy+24)+'H124V'+(cy+54)+'H44Z" fill="'+FRONT+'"/>';
+    lab=['18 mm','8 mm','12 mm'];
+  }else if(i===1){
+    s+='<path fill-rule="evenodd" d="M44 '+(cy-50)+'H112C132 '+(cy-50)+' 132 '+(cy-25)+' 150 '+(cy-25)+'H176C190 '+(cy-25)+' 190 '+(cy-50)+' 204 '+(cy-50)+'H276V'+(cy+50)+'H204C190 '+(cy+50)+' 190 '+(cy+25)+' 176 '+(cy+25)+'H150C132 '+(cy+25)+' 132 '+(cy+50)+' 112 '+(cy+50)+'H44ZM'+(240-33)+' '+cy+'a33 33 0 1 0 66 0a33 33 0 1 0 -66 0Z" fill="'+FRONT+'"/>';
+    lab=['24 mm','12 mm','24 mm'];
+  }else{
+    cy=86;end=204;bot='';
+    s+='<path d="M44 '+(cy-17)+'H112C124 '+(cy-17)+' 124 '+(cy-34)+' 136 '+(cy-34)+'H276V'+(cy+34)+'H136C124 '+(cy+34)+' 124 '+(cy+17)+' 112 '+(cy+17)+'H44Z" fill="'+FRONT+'"/>';
+    s+='<path d="M44 160H200V170H276V178H200V190H44Z" fill="'+SIDE+'"/>';
+    s+=tx(20,cy-19,'Top',{s:17})+tx(20,158,'Side',{s:17})+arrow(38,175,4,175,{w:8,hw:10,hl:15})+arrow(282,175,316,175,{w:8,hw:10,hl:15});
+    s+=tx(84,140,'8 mm',{s:17})+tx(164,140,'16 mm',{s:17})+tx(240,140,'16 mm',{s:17})+tx(84,222,'6 mm',{s:17})+tx(164,222,'6 mm',{s:17})+tx(240,222,'2 mm',{s:17});
+  }
+  s+=arrow(38,cy,4,cy,{w:8,hw:10,hl:15})+arrow(282,cy,316,cy,{w:8,hw:10,hl:15});
+  xs.forEach(function(x,k){
+    var L='ABC'[k],on=pk===L;
+    s+='<g class="pin'+(on?' on':'')+(live?' hot" data-p="'+L+'" data-i="'+i+'"':'"')+'>'+(live?rect(x-24,8,48,end-8,'transparent'):'')+
+      (i===2?'<path d="M'+x+' '+top+'V126M'+x+' 150V'+end+'"':'<path d="M'+x+' '+top+'V'+end+'"')+' stroke="'+(on?PINK:NAVY)+'" stroke-width="'+(on?5:2.5)+'" stroke-dasharray="'+(on?'none':'6 4')+'"/>'+
+      rect(x-15,14,30,30,on?PINK:NAVY,'class="pb"')+tx(x,35,L,{c:'#fff',s:18})+'</g>';
+    if(lab)s+=tx(x,200,lab[k],{s:17});
+  });
+  if(i===1)s+=tx(240,219,'16 mm hole',{s:17});
+  if(bot)s+=tx(i===1?110:160,i===1?232:232,bot,{s:17});
+  return svg(W,244,s,Q8[i][0]);
+}
+function holeFig(){
+  var x=70,y=90,w=300,h=140,s='',d=26;
+  s+=poly([[x,y],[x+d,y-d],[x+w+d,y-d],[x+w,y]],TOP)+poly([[x+w,y],[x+w+d,y-d],[x+w+d,y+h-d],[x+w,y+h]],SIDE);
+  s+=rect(x,y,w,h,FRONT)+'<circle cx="'+(x+w/2)+'" cy="'+(y+h/2)+'" r="28" fill="#fff"/><path d="M'+(x+w/2-20)+' '+(y+h/2-20)+'a28 28 0 0 1 40 0a34 34 0 0 0 -40 0Z" fill="'+SIDE+'"/>';
+  s+='<path d="M'+(x+w/2)+' '+(y-8)+'V'+(y+h/2-28)+'M'+(x+w/2)+' '+(y+h/2+28)+'V'+(y+h+10)+'" stroke="'+PINK+'" stroke-width="4"/>';
+  s+=dim(x+36,y+2,x+36,y+h-2)+tx(x+46,y+h/2+7,'20 mm',{a:'start',s:20});
+  s+=dim(x+w/2+42,y+h/2-28,x+w/2+42,y+h/2+28)+tx(x+w/2+52,y+h/2+7,'8 mm hole',{a:'start',s:18});
+  s+=dim(x+w+5,y+h+6,x+w+d+7,y+h-d+8)+tx(x+w+2,y+h+32,'4 mm thick',{s:20});
+  s+=arrow(x-4,y+h/2,x-58,y+h/2,{w:14,hw:17,hl:24})+arrow(x+w+d/2+2,y+h/2-d/2,x+w+70,y+h/2-d/2,{w:14,hw:17,hl:24});
+  s+=tx(34,y+h/2-26,'240 N',{s:20})+tx(x+w+62,y+h/2-42,'240 N',{s:20});
+  return svg(470,280,s,'A plate 20 mm wide and 4 mm thick with an 8 mm hole, pulled with 240 N.','0 40 470 240');
+}
+function linkPath(e,n){ /* half heights of the ends and the neck */
+  return 'M34 '+(60-e)+'H84C112 '+(60-e)+' 112 '+(60-n)+' 132 '+(60-n)+'H148C168 '+(60-n)+' 168 '+(60-e)+' 196 '+(60-e)+'H246V'+(60+e)+'H196C168 '+(60+e)+' 168 '+(60+n)+' 148 '+(60+n)+'H132C112 '+(60+n)+' 112 '+(60+e)+' 84 '+(60+e)+'H34Z';
+}
+function linkFig(k){
+  var s='<path d="'+linkPath(k==='A'?48:34,k==='A'?9:24)+'" fill="'+FRONT+'"/><path d="'+linkPath(34,9)+'" fill="none" stroke="'+NAVY+'" stroke-width="2.5" stroke-dasharray="6 4"/>';
+  return svg(280,120,s+arrow(28,60,2,60,{w:8,hw:10,hl:15})+arrow(252,60,278,60,{w:8,hw:10,hl:15}),k==='A'?'The ends are wider and the neck is unchanged':'The neck is wider and the ends are unchanged');
+}
+
+/* ---------- questions ---------- */
+var QS=[
+{t:'Complete the definition',sec:0,h:'Complete the definition',p:'Place a word in each gap to explain what stress is.',how:HOW.replace('card','word')+' Three words will be left over.',
+ view:function(el,fr){placerView(el,fr,singleSlots('q1'),function(){
+   var m=A().q1,free=Q1B.filter(function(w){return !where(m,w);});
+   return '<div class="bank" data-bank>'+free.map(function(w){return chipHTML(w,w);}).join('')+'</div><p class="passage">'+Q1T.map(function(t){return !Array.isArray(t)?t:m[t[0]]?chipHTML(m[t[0]],m[t[0]],'','',t[0]):'<button type="button" class="slot" data-slot="'+t[0]+'" aria-label="Gap">&nbsp;</button>';}).join('')+'</p>';});},
+ ok:function(){return Object.keys(A().q1).length===5;},
+ mark:function(){return Q1T.filter(Array.isArray).map(function(t){var y=A().q1[t[0]]||'';return{p:Q1C[t[0]],y:y,c:t[1],ok:y===t[1]};});},
+ why:'1 MPa means 1 N of force on every 1 mm\u00b2 of the cut face.'},
+
+{t:'Symbols and units',sec:0,h:'Symbols and units',p:'Place each symbol and unit in the correct space.',how:HOW,
+ view:function(el,fr){placerView(el,fr,singleSlots('q2'),function(){
+   var m=A().q2,free=Q2B.filter(function(w){return !where(m,w);});
+   function sl(k){return m[k]?chipHTML(m[k],m[k],'','',k):'<button type="button" class="slot" data-slot="'+k+'">Place here</button>';}
+   return '<div class="bank" data-bank>'+(free.map(function(w){return chipHTML(w,w,'symb');}).join('')||'<span class="empty">All cards placed. Select a card to move it.</span>')+'</div><div class="sym"><span></span><span class="hd">Symbol</span><span class="hd">Unit</span>'+Q2.map(function(q){return '<span class="nm">'+q[0]+'</span>'+sl(q[1]+'s')+sl(q[1]+'u');}).join('')+'</div>';});},
+ ok:function(){return Object.keys(A().q2).length===6;},
+ mark:function(){var o=[];Q2.forEach(function(q){[['s','symbol',2],['u','unit',3]].forEach(function(z){var y=A().q2[q[1]+z[0]]||'';o.push({p:q[0]+': '+z[1],y:y,c:q[z[2]],ok:y===q[z[2]]});});});return o;},
+ why:'The formula is \u03c3 = F \u00f7 A. Newtons divided by square millimetres gives megapascals.'},
+
+{t:'True or false',sec:0,h:'True or false?',p:'Decide whether each statement is true or false.',
+ view:function(el){choice(el,'q3',Q3.map(function(q){return q[0];}),['True','False']);},
+ ok:function(){return full('q3',Q3.length);},
+ mark:function(){return Q3.map(function(q,i){var c=q[1]?'True':'False';return{p:q[0],y:A().q3[i]||'',c:c,n:q[2],ok:A().q3[i]===c};});},
+ why:''},
+
+{t:'Find the cut face',sec:1,h:'Find the cut face',p:'The same block is pulled in three directions. Select the face that matches the cut face, then calculate its area.',how:'Imagine slicing the block at a right angle to the force.',
+ view:function(el){
+  function r(foc){
+   el.innerHTML='<div class="g3">'+Q4.map(function(q,i){return '<div class="build"><h3 class="s">'+q[0]+'</h3>'+faceBlock(i,A().q4[i],true)+'<label><span>Area</span><span>'+numIn('q4n',i,q[0]+': area')+'<span class="unit">mm\u00b2</span></span></label></div>';}).join('')+'</div>';
+   wireNums(el);
+   $$('.face',el).forEach(function(f){function go(){A().q4[+f.dataset.i]=f.dataset.f;save();r([f.dataset.i,f.dataset.f]);refresh();}f.onclick=go;f.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});
+   if(foc)$('.face[data-i="'+foc[0]+'"][data-f="'+foc[1]+'"]',el).focus({preventScroll:true});
+  }
+  r();
+ },
+ ok:function(){return full('q4',3)&&allIn('q4n');},
+ mark:function(){var o=[];Q4.forEach(function(q,i){var y=A().q4[i],c=FACES[q[1]];o.push({p:q[0]+': matching face',y:y?FACES[y][0]:'',c:c[0],ok:y===q[1]});o.push({p:q[0]+': area',y:withUnit(A().q4n[i],'mm\u00b2'),c:c[2]+' mm\u00b2',n:c[1]+' = '+c[2]+' mm\u00b2',ok:close(A().q4n[i],c[2])});});return o;},
+ why:'The block never changes, but the cut face does. The measurement that runs along the force is never part of the area.',
+ extra:function(){return '<div class="gr g3">'+Q4.map(function(q,i){return '<figure><figcaption>'+q[0]+'</figcaption>'+faceBlock(i,q[1])+'</figure>';}).join('')+'</div>';}},
+
+{t:'Hanging mass',sec:1,h:'Hanging mass',p:'A strap holds up a 30 kg mass. Work through each step to find the stress in the strap.',how:'Use g = 9.8.',
+ view:function(el){stepsView(el,'q5','<div style="max-width:350px;margin:0 auto">'+strapFig()+'</div>',Q5,['Show the formulas','W = m \u00d7 g<br>\u03c3 = F \u00f7 A']);},
+ ok:function(){return allIn('q5');},
+ mark:function(){return markNums('q5',Q5);},
+ why:'Mass is in kilograms, but the stress formula needs a force in newtons, so convert to weight first.'},
+
+{t:'Fix the working',sec:1,h:'Fix the working',p:'This student\u2019s answer is wrong. Select the line where the first mistake happens, then work out the correct answer.',
+ view:function(el){fixView(el,'q6','<b>Question:</b> A bar is 80 mm long, 6 mm wide and 5 mm thick. It is pulled along its length with a force of 240 N. What is the stress?',Q6L,'MPa');},
+ ok:function(){return !!A().q6[0]&&!isNaN(num(A().q6[1]));},
+ mark:function(){var a=A().q6;return[{p:'Line with the first mistake',y:a[0]?'Line '+a[0]:'',c:'Line 1',n:'The student used the length. The cut face is 6 \u00d7 5 = 30 mm\u00b2.',ok:a[0]===1},{p:'Correct stress',y:withUnit(a[1],'MPa'),c:'8 MPa',n:'240 \u00f7 30 = 8 MPa',ok:close(a[1],8)}];},
+ why:'Lines 2 to 4 follow the right method. They only go wrong because the area in line 1 is wrong.'},
+
+{t:'Hit the target',sec:1,h:'Hit the target',p:'Move the sliders to design a cut face that meets each target.',how:'Each square is 1 mm\u00b2. There is more than one correct design.',
+ view:function(el){
+  el.innerHTML='<div class="g3">'+Q7.map(function(q,i){var v=A().q7[i];return '<div class="build"><h3>'+q[0]+'</h3><div class="gg">'+gridFace(i)+'</div>'+
+   [['Width',12],['Thickness',10]].map(function(z,k){return '<label for="s'+i+k+'"><span>'+z[0]+'</span><b class="v'+k+'">'+v[k]+' mm</b></label><input type="range" id="s'+i+k+'" data-i="'+i+'" data-k="'+k+'" min="1" max="'+z[1]+'" value="'+v[k]+'">';}).join('')+'</div>';}).join('')+'</div>';
+  $$('input',el).forEach(function(n){n.oninput=function(){var i=+n.dataset.i,k=+n.dataset.k,v=A().q7[i],b=n.closest('.build');v[k]=+n.value;v[2]=1;$('.gg',b).innerHTML=gridFace(i);$('.v'+k,b).textContent=v[k]+' mm';save();refresh();};});
+ },
+ ok:function(){return A().q7.every(function(v){return v[2];});},
+ mark:function(){return Q7.map(function(q,i){var v=A().q7[i];return{p:q[0],y:v[2]?v[0]+' mm \u00d7 '+v[1]+' mm = '+v[0]*v[1]+' mm\u00b2':'',c:q[2],n:q[3],ok:!!v[2]&&v[0]*v[1]===q[1]};});},
+ why:'To find the area you need, divide the force by the stress: A = F \u00f7 \u03c3.'},
+
+{t:'Find the weak spot',sec:2,h:'Find the weak spot',p:'Each design is pulled from both ends. Select the cut where it will break.',how:'Compare the cross-sectional areas, not just the shape. Diagrams are not to scale.',
+ view:function(el){
+  function r(foc){
+   el.innerHTML='<div class="g3">'+Q8.map(function(q,i){return '<div class="build"><h3 class="s">'+q[0]+'</h3>'+weak(i,A().q8[i],true)+'<div class="opts abc">'+['A','B','C'].map(function(L){var on=A().q8[i]===L;return '<button type="button" class="opt'+(on?' on':'')+'" data-p="'+L+'" data-i="'+i+'" aria-label="'+q[0]+', cut '+L+'" aria-pressed="'+on+'">'+L+'</button>';}).join('')+'</div></div>';}).join('')+'</div>';
+   $$('[data-p]',el).forEach(function(b){b.onclick=function(){A().q8[+b.dataset.i]=b.dataset.p;save();r([b.dataset.i,b.dataset.p]);refresh();};});
+   if(foc)$('.opt[data-i="'+foc[0]+'"][data-p="'+foc[1]+'"]',el).focus({preventScroll:true});
+  }
+  r();
+ },
+ ok:function(){return full('q8',3);},
+ mark:function(){return Q8.map(function(q,i){var y=A().q8[i];return{p:q[0],y:y?'Cut '+y:'',c:'Cut '+q[1],n:q[2],ok:y===q[1]};});},
+ why:'The narrowest part is not always the weakest. A hole removes material, and a thin section can be hidden from above.',
+ extra:function(){return '<div class="gr g3">'+Q8.map(function(q,i){return '<figure><figcaption>'+q[0]+'</figcaption>'+weak(i,q[1])+'</figure>';}).join('')+'</div>';}},
+
+{t:'Stress at a hole',sec:2,h:'Stress at a hole',p:'A plate with a bolt hole is pulled with 240 N. Compare the stress at the hole with the stress in the solid part.',how:'The pink line shows the cut through the hole.',
+ view:function(el){stepsView(el,'q9',holeFig(),Q9,['Show the formula','\u03c3 = F \u00f7 A']);},
+ ok:function(){return allIn('q9');},
+ mark:function(){return markNums('q9',Q9);},
+ why:'The same 240 N passes through both places. There is less material at the hole, so the stress is higher and the plate breaks there first.'},
+
+{t:'Stop it snapping',sec:2,h:'Stop it snapping',p:'A 3D printed link keeps snapping at its narrow neck. Choose the better fix and justify your choice.',how:'The dashed line shows the original link. The thickness stays the same.',
+ view:function(el,fr){justifyView(el,fr,'q10',[['Fix A','Fix A: make the ends wider',linkFig('A')],['Fix B','Fix B: make the neck wider',linkFig('B')]],STARTERS);},
+ ok:function(){return !!A().q10&&A().q10t.trim().length>14;},
+ mark:function(){return[{p:'Better fix for the link',y:A().q10,c:'Fix B',ok:A().q10==='Fix B'}];},
+ why:'',
+ extra:function(){return modelHTML(A().q10t,MODEL,CRIT);}}
+];
+
+/* ---------- opening animation: same force, different stress, snaps at the neck ---------- */
+function rigSVG(){return '<svg viewBox="0 0 660 440" role="img" aria-label="A part with a narrow neck is pulled harder and harder. The stress rises four times faster at the neck, and it snaps there.">'+
+  '<defs><linearGradient id="hg" gradientUnits="userSpaceOnUse" x1="90" x2="570" y1="0" y2="0"><stop offset=".22" stop-color="'+FRONT+'"/><stop id="h0" offset=".43" stop-color="'+FRONT+'"/><stop id="h1" offset=".57" stop-color="'+FRONT+'"/><stop offset=".78" stop-color="'+FRONT+'"/></linearGradient></defs><g id="ra"></g><g id="rb"></g></svg>';}
+function mix(p){var a=[169,174,208],b=[234,0,138];return 'rgb('+a.map(function(v,i){return Math.round(v+(b[i]-v)*p);}).join(',')+')';}
+function rigFrame(t){
+  t=t%8;var p=Math.max(0,Math.min(1,(t-.5)/3.8)),snap=t>4.3,g=snap?Math.min(26,(t-4.3)*170):0,F=Math.round(400*p/5)*5,al=16+44*p,s='',cy=130;
+  $('#h0').setAttribute('stop-color',mix(p));$('#h1').setAttribute('stop-color',mix(p));
+  var L='M90 '+(cy-72)+'H200C262 '+(cy-72)+' 258 '+(cy-18)+' 312 '+(cy-18)+'H334l-9 9 8 9 -8 9 6 9H312C258 '+(cy+18)+' 262 '+(cy+72)+' 200 '+(cy+72)+'H90Z';
+  var R='M570 '+(cy-72)+'H460C398 '+(cy-72)+' 402 '+(cy-18)+' 348 '+(cy-18)+'H334l-9 9 8 9 -8 9 6 9H348C402 '+(cy+18)+' 398 '+(cy+72)+' 460 '+(cy+72)+'H570Z';
+  if(!snap)s+='<path fill="url(#hg)" d="M90 '+(cy-72)+'H200C262 '+(cy-72)+' 258 '+(cy-18)+' 312 '+(cy-18)+'H348C402 '+(cy-18)+' 398 '+(cy-72)+' 460 '+(cy-72)+'H570V'+(cy+72)+'H460C398 '+(cy+72)+' 402 '+(cy+18)+' 348 '+(cy+18)+'H312C258 '+(cy+18)+' 262 '+(cy+72)+' 200 '+(cy+72)+'H90Z"/>';
+  s+='<g transform="translate('+(-g)+' 0)">'+(snap?'<path fill="url(#hg)" d="'+L+'"/>':'')+(p?arrow(84,cy,84-al,cy,{w:14,hw:17,hl:Math.min(24,al-2)}):'')+'</g>';
+  s+='<g transform="translate('+g+' 0)">'+(snap?'<path fill="url(#hg)" d="'+R+'"/>':'')+(p?arrow(576,cy,576+al,cy,{w:14,hw:17,hl:Math.min(24,al-2)}):'')+'</g>';
+  s+=tx(330,34,F+' N',{s:26});
+  $('#ra').innerHTML=s;
+  $('#rb').innerHTML=[['Wide part','40 mm\u00b2',F/40,NAVY,290],['Neck','10 mm\u00b2',F/10,PINK,380]].map(function(r){
+    return tx(90,r[4]-4,r[0],{a:'start',s:22,c:r[3]})+tx(90,r[4]+20,r[1],{a:'start',s:18,w:400})+rect(220,r[4]-20,Math.max(2,r[2]*6),34,r[3])+tx(232+r[2]*6,r[4]+6,Math.round(r[2])+' MPa',{a:'start',s:24,c:r[3]});
+  }).join('');
+}
+
+/* ---------- state ---------- */
+var app=document.getElementById('app');
+var S={page:'start',a:blank(),past:[],done:''};
+try{var sv=JSON.parse(sessionStorage.getItem(KEY));if(sv&&sv.a)S=sv;}catch(e){}
+function save(){try{sessionStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function A(){return S.a;}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function $(s,r){return(r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function num(v){var m=String(v).replace(/[,\s]/g,'').replace(/\u2212/g,'-').match(/-?(\d+\.?\d*|\.\d+)/);return m?parseFloat(m[0]):NaN;}
+function close(v,c){var n=num(v);return Math.abs(n-c)<=Math.abs(c)*.005+1e-9;}
+function where(map,chip){for(var k in map)if(map[k]===chip)return k;return null;}
+function full(k,n){for(var i=0;i<n;i++)if(!A()[k][i])return false;return true;}
+function allIn(k){return A()[k].every(function(v){return !isNaN(num(v));});}
+function withUnit(v,u){v=String(v).trim();return v&&u&&/^[\d.,\s]+$/.test(v)?v+(u==='%'?'%':' '+u):v;}
+
+/* ---------- drawing ---------- */
+function tx(x,y,s,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.s||17)+'" font-weight="'+(o.w||700)+'" text-anchor="'+(o.a||'middle')+'" fill="'+(o.c||NAVY)+'" pointer-events="none">'+s+'</text>';}
+function poly(p,fill,extra){return '<polygon points="'+p.map(function(q){return q.map(function(n){return +n.toFixed(1);}).join(',');}).join(' ')+'" fill="'+fill+'" '+(extra||'')+'/>';}
+function rect(x,y,w,h,fill,extra){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" '+(extra||'')+'/>';}
+function arrow(x1,y1,x2,y2,o){ /* bold force arrow */
+  o=o||{};var c=o.c||NAVY,w=o.w||11,hw=o.hw||13,hl=o.hl||20,L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L,bx=x2-ux*hl,by=y2-uy*hl,px=-uy,py=ux;
+  return poly([[x1+px*w/2,y1+py*w/2],[bx+px*w/2,by+py*w/2],[bx+px*hw,by+py*hw],[x2,y2],[bx-px*hw,by-py*hw],[bx-px*w/2,by-py*w/2],[x1-px*w/2,y1-py*w/2]],c,'pointer-events="none"');
+}
+function dim(x1,y1,x2,y2,c){ /* thin measuring arrow */
+  c=c||NAVY;var L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L,h=Math.min(8,L/2.4),px=-uy*4,py=ux*4;
+  return '<g pointer-events="none"><path d="M'+x1+' '+y1+'L'+x2+' '+y2+'" stroke="'+c+'" stroke-width="2"/>'+poly([[x1,y1],[x1+ux*h+px,y1+uy*h+py],[x1+ux*h-px,y1+uy*h-py]],c)+poly([[x2,y2],[x2-ux*h+px,y2-uy*h+py],[x2-ux*h-px,y2-uy*h-py]],c)+'</g>';
+}
+function svg(w,h,inner,alt,box){return '<svg viewBox="'+(box||'0 0 '+w+' '+h)+'" role="group" aria-label="'+esc(alt||'Diagram')+'">'+inner+'</svg>';}
+
+/* ---------- tap or drag placing ---------- */
+var sel=null,last=null,moved=false;
+function chipHTML(id,inner,cls,style,at){return '<button type="button" class="chip '+(cls||'')+(sel===id?' sel':'')+(last===id?' placed':'')+'" data-chip="'+id+'"'+(at?' data-at="'+at+'"':'')+(style?' style="'+style+'"':'')+' aria-pressed="'+(sel===id)+'">'+inner+'</button>';}
+function wirePlacer(root,cfg){
+  root.classList.toggle('ready',!!sel);
+  function go(chip,slot){cfg.put(chip,slot);last=slot?chip:null;sel=null;save();cfg.redraw(chip);last=null;}
+  root.onclick=function(e){
+    if(moved)return;
+    var c=e.target.closest('[data-chip]'),s=e.target.closest('[data-slot]'),b=e.target.closest('[data-bank]');
+    if(c){
+      var id=c.dataset.chip,at=c.dataset.at;
+      if(sel&&sel!==id&&at){go(sel,at);return;}
+      sel=sel===id?null:id;cfg.redraw(id);return;
+    }
+    if(s&&sel)return go(sel,s.dataset.slot);
+    if(b&&sel&&cfg.get(sel))return go(sel,null);
+  };
+  root.onpointerdown=function(e){
+    var c=e.target.closest('[data-chip]');if(!c||e.button)return;
+    var id=c.dataset.chip,sx=e.clientX,sy=e.clientY,r=c.getBoundingClientRect(),g=null,over=null;
+    function target(x,y){var t=document.elementFromPoint(x,y);return t?t.closest('[data-slot],[data-at],[data-bank]'):null;}
+    function mv(ev){
+      if(ev.pointerId!==e.pointerId)return;
+      if(!g){
+        if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<7)return;
+        moved=true;g=c.cloneNode(true);g.removeAttribute('data-chip');g.className=c.className+' ghost';
+        g.style.cssText='position:fixed;transform:none;width:'+r.width+'px;height:'+r.height+'px';document.body.appendChild(g);c.classList.add('lift');root.classList.add('ready');
+      }
+      ev.preventDefault();
+      g.style.left=r.left+ev.clientX-sx+'px';g.style.top=r.top+ev.clientY-sy+'px';
+      var t=target(ev.clientX,ev.clientY);if(t!==over){if(over)over.classList.remove('over');over=t;if(t&&!t.hasAttribute('data-bank'))t.classList.add('over');}
+    }
+    function up(ev){
+      if(ev.pointerId!==e.pointerId)return;
+      document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
+      if(!g)return;
+      g.remove();setTimeout(function(){moved=false;},0);
+      var t=ev.type==='pointerup'?target(ev.clientX,ev.clientY):null;
+      if(t)go(id,t.dataset.slot||t.dataset.at||null);else{sel=null;cfg.redraw(id);}
+    }
+    document.addEventListener('pointermove',mv,{passive:false});document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+  };
+}
+function singleSlots(key){return{
+  get:function(c){return where(A()[key],c);},
+  put:function(c,s){var m=A()[key],from=where(m,c),old=s?m[s]:null;if(from)delete m[from];if(s){m[s]=c;if(old&&old!==c&&from)m[from]=old;}}
+};}
+function placerView(el,fresh,cfg,html){
+  cfg.redraw=function(id){el.innerHTML=html(false);wirePlacer(el,cfg);var f=$('[data-chip="'+id+'"]',el);if(f)f.focus({preventScroll:true});refresh();};
+  el.innerHTML=html(fresh);wirePlacer(el,cfg);
+}
+
+/* ---------- reusable question views ---------- */
+function choice(el,key,items,opts){
+  el.innerHTML='<div class="rows">'+items.map(function(t,i){return '<div class="row" role="group" aria-label="'+esc(t)+'"><span>'+t+'</span><div class="opts">'+opts.map(function(o){var on=A()[key][i]===o;return '<button type="button" class="opt'+(on?' on':'')+'" data-i="'+i+'" data-o="'+o+'" aria-pressed="'+on+'">'+o+'</button>';}).join('')+'</div></div>';}).join('')+'</div>';
+  $$('.opt',el).forEach(function(b){b.onclick=function(){A()[key][+b.dataset.i]=b.dataset.o;$$('.opt',b.parentNode).forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});save();refresh();};});
+}
+function numIn(key,i,label){return '<input class="num" inputmode="decimal" data-n="'+key+'" data-i="'+i+'" value="'+esc(A()[key][i])+'" maxlength="10" autocomplete="off" aria-label="'+esc(label)+'">';}
+function wireNums(el){$$('[data-n]',el).forEach(function(n,j,all){
+  n.oninput=function(){A()[n.dataset.n][+n.dataset.i]=n.value;save();refresh();};
+  n.onkeydown=function(e){if(e.key==='Enter'&&all[j+1])all[j+1].focus();};
+});}
+function hintHTML(label,text){return '<div class="hint"><button type="button" class="btn small" data-hint>'+label+'</button><b class="hide">'+text+'</b></div>';}
+function wireHint(el){var h=$('[data-hint]',el);if(h)h.onclick=function(){h.classList.add('hide');h.nextSibling.classList.remove('hide');};}
+function stepsView(el,key,fig,items,hint){ /* items: [prompt, unit, answer] */
+  el.innerHTML='<div class="two"><div>'+fig+'</div><div><div class="rows">'+items.map(function(q,i){return '<div class="row"><span>'+q[0]+'</span><span>'+numIn(key,i,q[0])+'<span class="unit">'+q[1]+'</span></span></div>';}).join('')+'</div>'+hintHTML(hint[0],hint[1])+'</div></div>';
+  wireNums(el);wireHint(el);
+}
+function markNums(key,items){return items.map(function(q,i){return{p:q[0],y:withUnit(A()[key][i],q[1]),c:withUnit(q[2],q[1]),n:q[3],ok:close(A()[key][i],q[2])};});}
+function fixView(el,key,intro,lines,unit){
+  function r(){
+    el.innerHTML='<p style="margin-bottom:16px;max-width:44em">'+intro+'</p><div class="lines">'+lines.map(function(l,i){var on=A()[key][0]===i+1;return '<button type="button" class="ln'+(on?' on':'')+'" data-l="'+(i+1)+'" aria-pressed="'+on+'"><span>Line '+(i+1)+'</span><span>'+l+'</span></button>';}).join('')+'</div>'+
+      '<label class="row" style="border:0;justify-content:flex-start;padding:0"><span style="flex:none">The correct final answer is</span><span>'+numIn(key,1,'Correct final answer')+'<span class="unit">'+unit+'</span></span></label>';
+    wireNums(el);
+    $$('.ln',el).forEach(function(b){b.onclick=function(){A()[key][0]=+b.dataset.l;$$('.ln',el).forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});save();refresh();};});
+  }
+  r();
+}
+function justifyView(el,fr,key,cards,starters){
+  var a=A(),T=key+'t';
+  el.innerHTML='<div class="pick '+(fr?'fresh':'')+'">'+cards.map(function(c){return '<button type="button" data-k="'+c[0]+'" class="'+(a[key]===c[0]?'on':'')+'" aria-pressed="'+(a[key]===c[0])+'">'+c[2]+'<span class="tag">'+c[1]+'</span></button>';}).join('')+'</div>'+
+    '<label for="wr"><b>Justify your choice in two or three sentences.</b></label><div class="starters">'+starters.map(function(s){return '<button type="button">'+s+' \u2026</button>';}).join('')+'</div><textarea id="wr" maxlength="400">'+esc(a[T])+'</textarea><div class="count"></div>';
+  var t=$('#wr',el),c=$('.count',el);
+  function u(){a[T]=t.value;c.textContent=(400-t.value.length)+' characters left';save();refresh();}
+  t.oninput=u;u();
+  $$('.starters button',el).forEach(function(b,i){b.onclick=function(){var v=t.value;t.value=(v+(v&&!/\s$/.test(v)?' ':'')+starters[i]+' ').slice(0,400);t.focus();u();};});
+  $$('.pick button',el).forEach(function(b){b.onclick=function(){a[key]=b.dataset.k;$$('.pick button',el).forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});save();refresh();};});
+}
+function modelHTML(txt,model,crit){return '<div class="model"><div><h4>Your justification</h4><p>'+(esc(txt.trim())||'No written response.')+'</p></div><div><h4>Example answer</h4><p>'+model+'</p></div></div>'+
+  '<div class="selfc"><b>Compare your writing with the example. Tick what you included.</b>'+crit.map(function(c,i){return '<label><input type="checkbox" data-s="'+i+'"'+(A().self[i]?' checked':'')+'>'+c+'</label>';}).join('')+'</div>';}
+
+/* ---------- pages ---------- */
+var raf=0;
+function go(p){cancelAnimationFrame(raf);S.page=p;sel=null;save();draw();window.scrollTo(0,0);}
+function refresh(){$$('.steps button').forEach(function(b,i){var d=QS[i].ok();b.classList.toggle('done',d);b.setAttribute('aria-label','Question '+(i+1)+(d?', answered':', not finished'));});}
+function shell(inner,p){
+  return '<header class="top"><b>'+TITLE+'</b><nav class="steps" aria-label="Questions">'+QS.map(function(q,i){return '<button type="button" data-go="'+i+'" class="'+(p===i?'now':'')+'"'+(p===i?' aria-current="step"':'')+'>'+(i+1)+'</button>';}).join('')+'</nav></header>'+inner;
+}
+function draw(){
+  if(S.page==='start')return start();
+  if(S.page==='results')return results();
+  if(S.page==='ready')return ready();
+  var p=S.page,q=QS[p];
+  app.innerHTML=shell('<main class="q"><div class="side"><div class="n">'+(p+1)+'</div><h2>'+q.h+'</h2><p>'+q.p+'</p>'+(q.how?'<p class="how">'+q.how+'</p>':'')+'</div><div class="work fresh"></div></main><footer class="foot"><button type="button" class="btn" id="bk">Back</button><button type="button" class="btn main" id="nx">'+(p===QS.length-1?'Finish':'Next')+'</button></footer>',p);
+  q.view($('.work'),true);
+  $('#bk').onclick=function(){go(p?p-1:'start');};
+  $('#nx').onclick=function(){go(p===QS.length-1?'ready':p+1);};
+  nav();refresh();
+}
+function nav(){$$('[data-go]').forEach(function(b){b.onclick=function(){go(+b.dataset.go);};});}
+function start(){
+  app.innerHTML='<main class="start"><div><h1>'+TITLE+'</h1><button type="button" class="btn main" id="go">'+(QS.some(function(q){return q.ok();})?'Continue':'Start')+'</button></div><div id="rig"></div></main>';
+  $('#go').onclick=function(){go(0);};
+  var t0=0;$('#rig').innerHTML=rigSVG();
+  raf=requestAnimationFrame(function f(ts){if(!t0)t0=ts;if(!$('#rig'))return;rigFrame((ts-t0)/1000);raf=requestAnimationFrame(f);});
+}
+function ready(){
+  var left=QS.filter(function(q){return !q.ok();}).length;
+  app.innerHTML=shell('<main class="ready-page"><h2>'+(left?left+(left===1?' question is':' questions are')+' not finished':'Ready to check?')+'</h2><p>'+(left?'Select a question to go back to it. ':'You have answered every question. ')+'Once you check your answers, you cannot change them on this attempt.</p><div class="list">'+
+   QS.map(function(q,i){var o=q.ok();return '<button type="button" data-go="'+i+'"><span>'+(i+1)+'. '+q.t+'</span><span class="st '+(o?'y':'n')+'">'+(o?'Answered':'Not finished')+'</span></button>';}).join('')+'</div><button type="button" class="btn main" id="ck">Check my answers</button></main>','ready');
+  nav();refresh();
+  $('#ck').onclick=function(){S.done=new Date().toLocaleString('en-AU',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});go('results');};
+}
+var TICK='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 11l5 5L18 4" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>',
+    CROSS='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>';
+function grade(g,m){return g===m?'full':g?'some':'none';}
+function keys(){
+  var u=navigator.userAgent;
+  if(/iPad|iPhone/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return['Top button + volume up','Then crop to the pink corners.'];
+  if(/Android/.test(u))return['Power + volume down','Then crop to the pink corners.'];
+  if(/CrOS/.test(u))return['Ctrl + Shift + Show windows','Then drag around the pink corners.'];
+  if(/Macintosh/.test(u))return['Ctrl + Cmd + Shift + 4','Then drag around the pink corners.'];
+  return['Windows key + Shift + S','Then drag around the pink corners.'];
+}
+function results(){
+  var M=QS.map(function(q){var r=q.mark();return{r:r,g:r.filter(function(x){return x.ok;}).length,m:r.length};});
+  var tot=0,max=0,sec=[[0,0],[0,0],[0,0]];
+  M.forEach(function(x,i){tot+=x.g;max+=x.m;sec[QS[i].sec][0]+=x.g;sec[QS[i].sec][1]+=x.m;});
+  var worst=0;sec.forEach(function(s,i){if(s[0]/s[1]<sec[worst][0]/sec[worst][1])worst=i;});
+  var k=keys(),a=A(),n=S.past.length+1;
+  app.innerHTML='<main class="res"><section class="snap" id="summary"><svg viewBox="0 0 50 50" aria-hidden="true"><path d="M4 14h11l4-7h12l4 7h11v29H4z" fill="none" stroke="#fff" stroke-width="4"/><circle cx="25" cy="28" r="8" fill="none" stroke="#fff" stroke-width="4"/></svg><div><strong>Screenshot this summary and paste it into your Stile lesson.</strong><span>This is your evidence of work. Check your answers below first.</span></div><div class="keys"><b>'+k[0]+'</b>'+k[1]+'</div></section>'+
+  '<section class="frame" aria-label="Summary to screenshot"><i></i><i></i><i></i><i></i><div class="shead"><div><h1>'+TITLE+': my summary</h1><p>Checked '+esc(S.done)+'. Attempt '+n+(S.past.length?' (first attempt: '+S.past[0]+'/'+max+')':'')+'.</p></div><div class="big">'+tot+'<small> / '+max+'</small></div></div>'+
+  '<div class="secs">'+SECS.map(function(s,i){return '<div class="sec"><div><span>'+s+'</span><span>'+sec[i][0]+'/'+sec[i][1]+'</span></div><div class="bar"><span style="width:'+(100*sec[i][0]/sec[i][1])+'%"></span></div></div>';}).join('')+'</div>'+
+  '<div class="tiles">'+QS.map(function(q,i){return '<button type="button" class="tile '+grade(M[i].g,M[i].m)+'" data-rev="'+i+'" aria-label="Question '+(i+1)+', '+q.t+', '+M[i].g+' out of '+M[i].m+'. Go to answers."><span>'+(i+1)+'. '+q.t+'</span><b>'+M[i].g+'/'+M[i].m+'</b></button>';}).join('')+'</div>'+
+  '<div class="wr"><div><h3>'+CHOICE+': '+(a.q10||'none')+'</h3><p>'+(esc(a.q10t.trim())||'No written response.')+'</p></div><div><h3>Writing self-check: <span id="sc"></span></h3><h3 style="margin-top:8px">What to work on next</h3><p>'+(tot===max?PERFECT:FOCUS[worst])+'</p></div></div></section>'+
+  '<h2 class="checkh">Check your answers</h2>'+
+  QS.map(function(q,i){var x=M[i];return '<section class="rev" id="rev'+i+'"><div class="rh"><h3>'+(i+1)+'. '+q.t+'</h3><span class="score '+grade(x.g,x.m)+'">'+x.g+' out of '+x.m+'</span></div><table><thead><tr><th>Question</th><th>Your answer</th><th>Correct answer</th></tr></thead><tbody>'+
+   x.r.map(function(r){return '<tr><td>'+r.p+'</td><td><span class="mk '+(r.ok?'y':'n')+'">'+(r.ok?TICK:CROSS)+'<span>'+(esc(r.y)||'No answer')+'</span></span></td><td><b>'+r.c+'</b>'+(r.n?'<br>'+r.n:'')+'</td></tr>';}).join('')+'</tbody></table>'+(q.why?'<p class="why">'+q.why+'</p>':'')+(q.extra?q.extra():'')+'</section>';}).join('')+
+  '<section class="end"><strong>Finished checking? Screenshot your summary and paste it into your Stile lesson as evidence of your work.</strong><button type="button" class="btn" data-top>Go to my summary</button></section><div class="again"><button type="button" class="btn small" id="ag">Start again</button></div></main>'+
+  '<div class="stick"><span>Remember to screenshot your summary for Stile.</span><button type="button" class="btn main" data-top>Go to my summary</button></div>';
+  function sc(){$('#sc').textContent=a.self.filter(Boolean).length+'/3';}
+  sc();
+  $$('[data-s]').forEach(function(c){c.onchange=function(){a.self[+c.dataset.s]=c.checked?1:0;save();sc();};});
+  $$('[data-top]').forEach(function(b){b.onclick=function(){glide(0);};});
+  $$('[data-rev]').forEach(function(b){b.onclick=function(){glide($('#rev'+b.dataset.rev).getBoundingClientRect().top+window.scrollY-10);};});
+  var ag=$('#ag'),arm=false;
+  ag.onclick=function(){if(!arm){arm=true;ag.textContent='Clear my answers and start again';ag.classList.add('main');return;}window.onscroll=null;S.past.push(tot);S.a=blank();S.done='';go(0);};
+  function st(){var s=$('.stick'),f=$('.frame'),e=$('.end');if(!s||!f)return;s.classList.toggle('show',f.getBoundingClientRect().bottom<80&&e.getBoundingClientRect().top>innerHeight-40);}
+  window.onscroll=st;st();
+}
+function glide(y){var a=window.scrollY,t0=0;function f(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/600);window.scrollTo(0,a+(y-a)*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f);}requestAnimationFrame(f);}
+draw();
+})();
+</script>
+</body>
+</html>
