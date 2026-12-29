@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strong, stiff, tough, brittle, ductile</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+html,body{height:100%;overflow:hidden;background:#fff}
+body{font-family:Helvetica,"Helvetica Neue",Arial,sans-serif;color:#1b1f45;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.idle{cursor:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Animation defining five material properties. Two plastics of the same size, PLA and milk bottle plastic, are loaded with weights, bent, pulled and hit with a ball to show what strong, stiff, brittle, ductile and tough mean."></canvas>
+<script>
+'use strict';
+/* Colour carries meaning: navy is always PLA, pink is always milk bottle plastic (HDPE). */
+const NAVY='#1b1f45', PINK='#ea008a', MID='#4d5285', SOFT='#7b80ad', BRICK='#a9adc9', PALE='#f1f2f7', FAINT='#dfe1ec', BLUSH='#fbd3ea';
+const cv=document.getElementById('c'), g=cv.getContext('2d');
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, seg=(t,a,b)=>clamp((t-a)/(b-a));
+const E={
+  lin:t=>t, io:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, out:t=>1-Math.pow(1-t,3), in:t=>t*t*t,
+  expo:t=>t>=1?1:1-Math.pow(2,-10*t), sine:t=>.5-.5*Math.cos(Math.PI*t),
+  back:t=>{const c=1.5;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);}
+};
+let seed=23; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+
+/* =============== STATIONS =============== */
+const GROUND=860, X0=960, X1=3360, X2=5760, X3=8160, X4=10560, X5=12960, X6=15360, X7=17760;
+const at=(x,s=1)=>({s,x,y:GROUND-430/s});
+
+/* =============== STEPS ===============
+   Each step lists what changes: [value, duration, delay, easing].
+   Test values are seconds of that test, so steps also run backwards. */
+const base={intro:0,meet:0,same:0,hang:0,bend:0,snap:0,draw:0,drop:0,knock:0,cmp:0,board:0};
+const DEF={
+  Strong:'needs a large force to break it',
+  Stiff:'hard to bend or stretch',
+  Brittle:'breaks with very little stretching',
+  Ductile:'stretches a long way before breaking',
+  Tough:'absorbs a lot of energy before breaking'
+};
+const steps=[
+ {word:'',cam:[at(X0),1.2], p:{intro:[4,4,.1,'lin']}},
+ {word:'Two plastics, same size',cam:[{s:1.5,x:X0,y:445},1.8], p:{meet:[1,1.6,.1],same:[1,1.2,1.6,'lin']}},
+ {word:'Which holds more?',cam:[at(X1),2], p:{}},
+ {word:'Strong',right:DEF.Strong,cam:[at(X1),1], p:{hang:[9,9,.5,'lin']}},
+ {word:'Which bends more?',cam:[at(X2),2], p:{}},
+ {word:'Stiff',right:DEF.Stiff,cam:[at(X2),1], p:{bend:[6,6,.4,'lin']}},
+ {word:'Which stretches further?',cam:[at(X3),2], p:{}},
+ {word:'Brittle',right:DEF.Brittle,cam:[at(X3),1], p:{snap:[6,6,.4,'lin']}},
+ {word:'Ductile',pink:1,right:DEF.Ductile,cam:[at(X3),1], p:{draw:[8,8,.4,'lin']}},
+ {word:'Which stops the ball?',cam:[at(X4),2], p:{}},
+ {word:'Tough',pink:1,right:DEF.Tough,cam:[at(X4),1], p:{drop:[6,6,.5,'lin']}},
+ {word:'A strong plastic can still snap',cam:[at(X5,1.12),2], p:{knock:[6,6,2.6,'lin']}},
+ {word:'Same size, different properties',cam:[at(X6),2], p:{cmp:[1,5,1.7,'lin']}},
+ {word:'Five material properties',cam:[at(X7),2], p:{board:[1,4.6,1.7,'lin']}}
+];
+steps.reduce((a,s)=>s.end={...a,...Object.fromEntries(Object.entries(s.p).map(([k,v])=>[k,v[0]]))},base);
+
+const val={...base}, tw={};
+const cam={...at(X0)}; let camTw=null;
+let step=0, word=steps[0], prevWord=null, wordT=-9;
+let clock=0;                                         // seconds, real time
+function go(i,replay){
+  if(i<0||i>=steps.length) return;
+  const fwd=i>step||replay;
+  if(replay){ Object.assign(val,i?steps[i-1].end:base); for(const k in tw) delete tw[k]; if(i&&i!==11) Object.assign(cam,steps[i].cam[0]); camTw=null; }
+  else if(fwd){ for(const k in tw){val[k]=tw[k].to;delete tw[k];} }
+  const S=steps[i];
+  for(const k in base){
+    const spec=fwd&&S.p[k], to=S.end[k];
+    if(!spec&&val[k]===to){ delete tw[k]; continue; }
+    tw[k]={from:val[k],to,t0:clock+(spec?spec[2]||0:0),d:spec?spec[1]:(fwd?.5:.9),e:E[spec&&spec[3]||'io']};
+  }
+  camTw={a:{...cam},b:S.cam[0],t0:clock,d:fwd?S.cam[1]:1.3};
+  prevWord=replay?null:word; word=S; wordT=clock+(fwd?.35:.1); step=i;
+}
+function tick(){
+  for(const k in tw){ const t=tw[k]; if(clock<t.t0) continue;
+    if(!t.go){t.go=1;t.from=val[k];}
+    const u=clamp((clock-t.t0)/t.d); val[k]=lerp(t.from,t.to,t.e(u)); if(u>=1){val[k]=t.to;delete tw[k];} }
+  if(camTw){ const {a,b,t0,d}=camTw,u=clamp((clock-t0)/d),e=E.io(u);
+    cam.s=a.s*Math.pow(b.s/a.s,e);cam.x=lerp(a.x,b.x,e);cam.y=lerp(a.y,b.y,e); if(u>=1)camTw=null; }
+}
+
+/* =============== DRAWING =============== */
+const line=(pts,w,c,cap='butt')=>{g.lineWidth=w;g.strokeStyle=c;g.lineCap=cap;g.lineJoin='miter';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();};
+const poly=(pts,c)=>{g.fillStyle=c;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();};
+const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+const ball=(x,y,r)=>{g.fillStyle=MID;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle=SOFT;g.beginPath();g.arc(x-r*.32,y-r*.32,r*.26,0,7);g.fill();};
+const FONT=s=>`700 ${s}px Helvetica,"Helvetica Neue",Arial,sans-serif`;
+function text(s,x,y,size,c,al='left',base='alphabetic'){g.font=FONT(size);g.letterSpacing='0px';g.fillStyle=c;g.textAlign=al;g.textBaseline=base;g.fillText(s,x,y);}
+const alpha=(a,f)=>{if(a<=0)return;const o=g.globalAlpha;g.globalAlpha=o*Math.min(1,a);f();g.globalAlpha=o;};
+const put=(x,y,r,f,s=1)=>{g.save();g.translate(x,y);if(r)g.rotate(r);if(s!==1)g.scale(s,s);f();g.restore();};
+const dash=(a,b,c,k=1,w=3)=>{if(k<=0)return;g.setLineDash([10,9]);line([a,[lerp(a[0],b[0],k),lerp(a[1],b[1],k)]],w,c);g.setLineDash([]);};
+/* bracket that measures along a line, with end ticks */
+function measure(ax,ay,bx,by,c,k=1){ if(k<=0)return; const L=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/L*11,ny=(bx-ax)/L*11,ex=lerp(ax,bx,k),ey=lerp(ay,by,k);
+  line([[ax,ay],[ex,ey]],5,c);line([[ax-nx,ay-ny],[ax+nx,ay+ny]],5,c);line([[ex-nx,ey-ny],[ex+nx,ey+ny]],5,c); }
+function arrow(x,y,ang,len,w,c){ if(len<2)return; const h=Math.min(w*2.1,len*.6),hw=w*1.3;
+  put(x,y,ang,()=>poly([[-w/2,0],[-w/2,-len+h],[-hw,-len+h],[0,-len],[hw,-len+h],[w/2,-len+h],[w/2,0]],c)); }
+const slow=(t,ti,d,r)=>t<ti?t:t<ti+d?ti+(t-ti)*r:ti+d*r+(t-ti-d);   // slow motion for d seconds from ti
+/* fall under gravity from rest onto a floor, with one small bounce */
+function fall(q,room,G=2600){ if(q<=0)return 0; const t1=Math.sqrt(2*room/G); if(q<t1)return .5*G*q*q; const b=q-t1,d=.26; return b<d?room-room*.09*4*(b/d)*(1-b/d):room; }
+
+/* A test strip along +x from the origin. L: original length, e: stretch.
+   Milk bottle plastic draws out into a neck that spreads along the strip; PLA does not. */
+const W=46, JAG=[0,7,-3,5,-6,2,0];
+function strip(L,e,c,o={}){
+  const w=o.w||W,lt=L+e,cc=lt/2,th=e*4/3,k=o.duct?E.sine(seg(e,8,70)):0,pin=o.pin||0,gap=o.gap||0;
+  const h=s=>{let v=w/2;if(k>0)v*=1-.44*k*.5*(Math.tanh((s-cc+th/2)/13)-Math.tanh((s-cc-th/2)/13));if(pin>0)v*=1-.93*pin*Math.exp(-Math.pow((s-cc)/20,2));return v;};
+  const run=(a,b)=>{const p=[],n=Math.max(2,Math.ceil((b-a)/6));for(let i=0;i<=n;i++)p.push(lerp(a,b,i/n));return p;};
+  const half=(a,b,off,side)=>{const S=run(a,b),T=S.map(s=>[s+off,-h(s)]),B=S.map(s=>[s+off,h(s)]).reverse();
+    if(o.brittle&&gap>0){const j=JAG.map((v,i)=>[cc+off+v*w/46,lerp(-w/2,w/2,i/(JAG.length-1))]);side===1?T.splice(-1,1,...j):T.unshift(...j.slice().reverse());if(side===1)B.shift();else B.pop();}
+    poly([...T,...B],c);};
+  if(gap>0){half(0,cc,0,1);half(cc,lt,gap,2);}else half(0,lt,0,0);
+  /* evenly spaced lines printed on the strip show where it stretched */
+  if(o.marks!==0){const d=e/3,m0=L/2-d/2,m1=L/2+d/2;for(let i=1;i<9;i++){const u=L*i/9;
+    let s;if(o.duct){s=u<m0?u:u>m1?u+e:m0+(u-m0)*4;}else s=u*(1+e/L);const q=s+(s>cc?gap:0),y=h(s)*.99;line([[q,-y],[q,y]],2.4,'#fff');}}
+}
+const label=(s,x,y,c,al='center')=>text(s,x,y,42,c,al);
+
+/* =============== WHERE THE STRIPS COME FROM =============== */
+const L0=230;
+function origin(t){
+  const m=val.meet, out=1-E.io(seg(m,0,.45)), e=E.io(m);
+  /* a 3D printer lays down the PLA strip */
+  const ax=X0-480, bed=640, rows=8, lt=clamp((t-.7)/2.6)*rows, row=Math.min(rows-1,Math.floor(lt)), f=lt-Math.floor(lt), dir=row%2?1-f:f;
+  alpha(out*seg(t,0,.4),()=>{
+    rect(ax-190,bed,380,18,MID);rect(ax-20,bed+18,40,GROUND-bed-18,BRICK);rect(ax-110,GROUND-16,220,16,MID);
+    const nx=ax-L0/2+(lt>=rows?L0:dir*L0),ny=bed-(Math.min(row+1,rows))*W/rows-(lt>=rows?70*E.out(seg(t,3.3,3.8)):0);
+    line([[nx,ny-104],[nx,ny-430]],5,NAVY);rect(nx-30,ny-104,60,64,SOFT);poly([[nx-22,ny-40],[nx+22,ny-40],[nx+5,ny],[nx-5,ny]],MID);
+  });
+  /* a strip is cut from a milk bottle */
+  const bx=X0+480, s=E.back(seg(t,.2,.9));
+  alpha(out*seg(t,.2,.5),()=>put(bx,GROUND,0,()=>{
+    g.fillStyle=BLUSH;g.beginPath();g.moveTo(-140,0);g.lineTo(-140,-330);g.quadraticCurveTo(-140,-430,-58,-478);g.lineTo(-58,-520);g.lineTo(58,-520);g.lineTo(58,-478);g.quadraticCurveTo(140,-430,140,-330);g.lineTo(140,0);g.closePath();
+    g.moveTo(66,-250);g.lineTo(66,-340);g.quadraticCurveTo(66,-376,92,-352);g.quadraticCurveTo(110,-336,110,-310);g.lineTo(110,-250);g.closePath();g.fill('evenodd');
+    rect(-68,-566,136,50,PINK);
+  },s));
+  const cut=seg(t,1.3,2.9), sx=bx-62, sy=GROUND-270;
+  /* PLA strip: printed flat, then stands up */
+  const A=[lerp(ax-L0/2,X0-90,e),lerp(bed-W/2,560,e)], ang=-Math.PI/2*e;
+  put(A[0],A[1],ang,()=>{g.save();if(m<=0){g.beginPath();const h=W/rows;g.rect(-5,W/2-row*h,L0+10,row*h+1);if(lt>=rows)g.rect(-5,-W/2,L0+10,W);else g.rect(row%2?L0*(1-f):-5,W/2-(row+1)*h,row%2?L0*f+5:L0*f+5,h);g.clip();}
+    if(lt>0)strip(L0,0,NAVY,{marks:0});g.restore();});
+  /* milk bottle strip: cut out, then moves across */
+  if(cut>0){const x=lerp(sx-26*E.out(seg(t,3,3.6)),X0+90,e),y=lerp(sy+L0/2,560,e);
+    alpha(out*seg(t,3,3.2),()=>rect(sx-W/2,sy-L0/2,W,L0,'#fff'));
+    if(t>2.95||m>0)put(x,y,-Math.PI/2,()=>strip(L0,0,PINK,{marks:0}));
+    if(t<=3.1&&m<=0){const P=2*(W+L0);g.setLineDash([P*cut,P]);g.lineWidth=5;g.strokeStyle=PINK;g.strokeRect(sx-W/2,sy-L0/2,W,L0);g.setLineDash([]);} }
+  /* same size */
+  const q=val.same;if(q>0){const k=E.io(seg(q,0,.5));for(const y of[560-L0,560])dash([X0-210,y],[X0+210,y],SOFT,k,2.4);
+    alpha(seg(q,.45,.9),()=>{label('PLA',X0-150,460,NAVY,'right');label('Milk bottle',X0+150,460,PINK,'left');});}
+}
+
+/* =============== STRONG: ADD WEIGHTS UNTIL ONE BREAKS =============== */
+const STEP=1.4;                                      // seconds between weights
+function gantry(x,h){ rect(x-h,150,2*h,26,MID);for(const s of[-1,1]){rect(x+s*(h-14)-12,176,24,GROUND-176,BRICK);rect(x+s*(h-14)-44,GROUND-14,88,14,MID);} }
+function hanger(x,y,n){                              // n: how far each weight has arrived, 0 to 1
+  rect(x-37,y,74,32,SOFT);line([[x,y+32],[x,y+262]],7,MID);
+  n.forEach((k,i)=>{if(k<=0)return;alpha(k*4,()=>{const X=x+(1-E.out(k))*(n.side||-1)*380,Y=y+258-40*(i+1);rect(X-82,Y,164,36,SOFT);rect(X-82,Y+27,164,9,MID);rect(X-6,Y,12,18,'#fff');});});
+  rect(x-52,y+258,104,11,MID);
+}
+function hangPLA(x,t,count=5){
+  const n=Array.from({length:count},(_,i)=>seg(t,.2+i*STEP,.9+i*STEP));n.side=-1;
+  const on=n.filter(k=>k>=1).length,sway=t>0?Math.sin(t*4.2)*.004:0;
+  put(x,176,sway,()=>{rect(-37,0,74,34,SOFT);put(0,34,Math.PI/2,()=>strip(L0,on*1.1,NAVY));hanger(0,34+L0+on*1.1,n);});
+}
+const TB=4.1, BREAK=5.7;
+function hangHDPE(x,t){
+  const n=[0,1,2].map(i=>seg(t,.2+i*STEP,.9+i*STEP));n.side=1;const on=n.filter(k=>k>=1).length;
+  const e=on*2+78*Math.pow(seg(t,TB,BREAK),1.7),q=t-BREAK,room=GROUND-(176+34+L0+269)-e,f=fall(q,room);
+  rect(x-37,176,74,34,SOFT);
+  put(x,210,Math.PI/2,()=>strip(L0,e,PINK,{duct:1,pin:E.in(seg(t,BREAK-.6,BREAK)),gap:q>0?Math.max(.1,f):0}));
+  hanger(x,210+L0+e+f,n);
+}
+function strong(t){ gantry(X1,560);hangPLA(X1-270,t);hangHDPE(X1+270,t);label('PLA',X1-270,122,NAVY);label('Milk bottle',X1+270,122,PINK); }
+
+/* =============== STIFF: SAME WEIGHT, HOW FAR DOES IT BEND? =============== */
+const LB=430, HANG=1.1;
+/* deflection in proportion to real stiffness: PLA is about 3.5 times stiffer than HDPE */
+const sag=(t,D,w,z)=>t<=0?0:D*(1-Math.exp(-z*t)*(Math.cos(w*t)+z/w*Math.sin(w*t)));
+function cantilever(x,y,D,c,o={}){
+  const L=LB-D*D/LB*.55,p=[];for(let i=0;i<=40;i++){const u=i/40;p.push([x+u*L,y+D*(3*u*u-u*u*u)/2]);}
+  line(p,o.w||26,c);return p[40];
+}
+function weight(x,y){ line([[x,y],[x,y+62]],6,MID);poly([[x-40,y+62],[x+40,y+62],[x+58,y+158],[x-58,y+158]],SOFT);poly([[x-55,y+142],[x+55,y+142],[x+58,y+158],[x-58,y+158]],MID); }
+function bendOne(x,t,D,w,z,c,name){
+  const y=330,d=sag(t-HANG,D,w,z),k=seg(t,.1,.9);
+  rect(x-96,y-60,96,120,SOFT);rect(x-74,y+60,52,GROUND-y-60,BRICK);rect(x-120,GROUND-16,144,16,MID);
+  dash([x,y],[x+LB+70,y],SOFT,seg(t,HANG,HANG+.5));
+  const tip=cantilever(x,y,d,c);
+  if(k>0)alpha(k*4,()=>weight(tip[0]-14+(1-E.out(k))*300,tip[1]+6));
+  const b=seg(t,3.6,4.3);if(b>0)alpha(b*4,()=>measure(tip[0]+46,y,tip[0]+46,tip[1],c,1));
+  rect(x-96,y-60,96,47,SOFT);label(name,x+LB/2,y-92,c);
+}
+function stiff(t){ bendOne(X2-700,t,48,16,3,NAVY,'PLA');bendOne(X2+190,t,168,8.6,1.7,PINK,'Milk bottle'); }
+
+/* =============== BRITTLE AND DUCTILE: PULL =============== */
+const LP=420, SN=2.2;
+function puller(x,y,e,gap,f,c,name,o){
+  const gx=x+LP+e+gap;
+  rect(x-150,y+58,1480,10,FAINT);rect(x-150,y-52,150,110,SOFT);rect(x-150,y+58,150,10,MID);
+  put(x,y,0,()=>strip(LP,e,c,{...o,gap}));
+  rect(gx,y-44,96,88,SOFT);rect(gx+8,y+44,80,14,MID);
+  arrow(gx+96,y,Math.PI/2,f,26,MID);
+  label(name,x,y-86,c,'left');
+}
+function pull(a,b){
+  const x=X3-690;
+  /* PLA stretches by about 2%, then snaps. Later the halves are pushed back together. */
+  const eA=9*E.sine(seg(a,.2,SN)),q=a-SN,re=E.io(seg(a,3.7,4.7)),gA=q<=0?0:lerp(74*E.out(seg(q,0,.22))+5*Math.exp(-q*5)*Math.sin(q*50),2.5,re);
+  const fA=70*seg(a,.2,SN)*(q>0?1-seg(q,0,.12):1);
+  puller(x,250,q>0?eA*(1-E.out(seg(q,0,.2))):eA,gA,fA,NAVY,'PLA',{brittle:1});
+  if(q>0)chips(x+LP/2+gA/2,250,q,NAVY,18,308);
+  const mA=E.io(seg(a,4.7,5.5));if(mA>0)measure(x,346,x+LP+2.5,346,NAVY,mA);
+  /* milk bottle plastic keeps drawing out */
+  const s=seg(b,.2,5.2),eB=eA*.9+(860-8)*lerp(E.sine(s),s,.35),r=b-5.75,gB=r<=0?0:46*E.out(seg(r,0,.3));
+  const fB=(a>.2?56*seg(a,.2,1.2):0)*(r>0?1-seg(r,0,.12):1);
+  puller(x,600,eB,gB,fB,PINK,'Milk bottle',{duct:1,pin:E.in(seg(b,5.1,5.75))});
+  const m0=seg(a,4.7,5.2);if(m0>0)alpha(m0,()=>dash([x+LP,190],[x+LP,730],SOFT,1,2.6));
+  const mB=E.io(seg(b,6.4,7.4));if(mB>0)measure(x,706,x+LP+eB+gB,706,PINK,mB);
+}
+const bits=Array.from({length:34},()=>({x:rnd()-.5,y:rnd()-.5,vx:(rnd()-.5)*520,vy:-260+rnd()*330,r:3+rnd()*6,a:rnd()*6,w:-12+rnd()*24}));
+function chips(x,y,q,c,n,floor){ if(q>1.7)return;for(let i=0;i<n;i++){const b=bits[i];alpha(1-seg(q,1,1.7),()=>put(x+b.x*24+b.vx*q*.7,Math.min(floor-3,y+b.y*W+b.vy*q+800*q*q),b.a+b.w*Math.min(q,.8),()=>poly([[-b.r,-b.r*.5],[b.r,-b.r*.2],[b.r*.2,b.r*.8]],c)));} }
+
+/* =============== TOUGH: SAME BALL, SAME HEIGHT =============== */
+const SY=520, SPAN=230, BR=46, BY=150, GB=2200, HIT=.4+Math.sqrt(2*(SY-13-BR-BY)/GB), VB=Math.sqrt(2*GB*(SY-13-BR-BY));
+const shard=[]; { let x=-SPAN+34; while(x<SPAN-34){const w=Math.min(24+rnd()*36,SPAN-34-x);shard.push({x:x+w/2,w,vx:(x+w/2)*(1.1+rnd()*.8),vy:330*Math.exp(-Math.pow((x+w/2)/90,2))-80-rnd()*90,s:(rnd()-.5)*13,o:rnd()});x+=w;} }
+function bench(x,name,c){ for(const s of[-1,1]){rect(x+s*SPAN-(s<0?46:0),SY+13,46,GROUND-SY-13,BRICK);rect(x+s*SPAN-(s<0?70:0),GROUND-14,70,14,MID);}label(name,x,82,c); }
+const jaw=(x)=>{for(const s of[-1,1]){rect(x+s*SPAN-(s<0?46:0),SY-34,46,21,SOFT);rect(x+s*SPAN-(s<0?46:0),SY+13,46,21,SOFT);}};
+const ballY=t=>BY+(t>.4?.5*GB*(t-.4)*(t-.4):0);
+function toughA(x,t){
+  const q=t-HIT;bench(x,'PLA',NAVY);
+  if(q<=0){rect(x-SPAN-20,SY-13,2*SPAN+40,26,NAVY);jaw(x);ball(x,ballY(t),BR);return;}
+  for(const s of[-1,1])poly([[x+s*(SPAN+20),SY-13],[x+s*(SPAN-34),SY-13],[x+s*(SPAN-41),SY-2],[x+s*(SPAN-31),SY+5],[x+s*(SPAN-36),SY+13],[x+s*(SPAN+20),SY+13]],NAVY);
+  jaw(x);
+  const v=VB*.72,y0=SY-13-BR,rm=GROUND-BR-y0,tl=(-v+Math.sqrt(v*v+2*GB*rm))/GB,r=q-tl,y=q<tl?y0+v*q+.5*GB*q*q:GROUND-BR-(r<.34?52*4*(r/.34)*(1-r/.34):r<.52?14*4*((r-.34)/.18)*(1-(r-.34)/.18):0);
+  for(const p of shard){const fl=GROUND-7-p.o*8,tt=(-p.vy+Math.sqrt(p.vy*p.vy+2*1900*(fl-SY)))/1900,u=Math.min(q,tt),land=q>=tt;
+    put(x+clamp(p.x+p.vx*u,-SPAN+p.w/2+4,SPAN-p.w/2-4),SY+p.vy*u+950*u*u,land?p.s*.012:p.s*u,()=>poly([[-p.w/2,-13],[p.w/2-4,-13],[p.w/2,2],[p.w/2-6,13],[-p.w/2+5,13],[-p.w/2,-3]],NAVY));}
+  ball(x,y,BR);
+}
+function toughB(x,t){
+  const q=t-HIT,D=100,a=7,w=15,b=(a-VB/D)/w,d=q<=0?0:D*(1-Math.exp(-a*q)*(Math.cos(w*q)+b*Math.sin(w*q)));
+  bench(x,'Milk bottle',PINK);
+  const e=.03,f=u=>(1-Math.sqrt(u*u+e))/(1-Math.sqrt(e)),top=[],bot=[];
+  for(let i=0;i<=60;i++){const u=i/30-1,y=SY+Math.max(0,d)*(f(Math.abs(u))-f(1))/(1-f(1)),h=13*(1-.38*clamp(d/D)*Math.exp(-u*u*5));top.push([x+u*SPAN,y-h]);bot.push([x+u*SPAN,y+h]);}
+  poly([[x-SPAN-20,SY-13],...top,[x+SPAN+20,SY-13],[x+SPAN+20,SY+13],...bot.reverse(),[x-SPAN-20,SY+13]],PINK);
+  jaw(x);const h=13*(1-.38*clamp(d/D));ball(x,q<=0?ballY(t):SY+d-h-BR,BR);
+}
+const dropT=()=>slow(val.drop,HIT,1.5,.22);
+function tough(){ const t=dropT();dash([X4-760,BY],[X4+760,BY],BRICK,1,2.6);toughA(X4-420,t);toughB(X4+420,t); }
+
+/* =============== STRONG BUT BRITTLE: A SMALL KNOCK =============== */
+const PV=[X5+23+34,176], PL=150, SW=.62, KH=SW;
+function knock(){
+  const t=slow(val.knock,KH,1.1,.2),q=t-KH,x=X5;gantry(x,560);label('PLA',x-60,240,NAVY,'right');
+  const n=[1,1,1,1,1];rect(x-37,176,74,34,SOFT);
+  if(q<=0){put(x,210,Math.PI/2,()=>strip(L0,5,NAVY));hanger(x,210+L0+5,n);}
+  else{
+    const f=fall(q,GROUND-(210+L0+5+269));put(x,210,Math.PI/2,()=>strip(L0,0,NAVY,{brittle:1,gap:Math.max(.1,f+3)}));hanger(x,210+L0+5+f,n);chips(x,210+L0/2,q,NAVY,30,GROUND);
+  }
+  /* pendulum: swings in, taps the strip, stops */
+  const a=q<=0?1.2*Math.cos(Math.PI/2*clamp(t/SW)):.34*Math.exp(-q*1.5)*Math.abs(Math.sin(q*5.2)),bx=PV[0]+Math.sin(a)*PL,by=PV[1]+Math.cos(a)*PL;
+  line([PV,[bx,by]],5,MID);ball(bx,by,34);
+}
+
+/* =============== SIDE BY SIDE =============== */
+function compare(){
+  const k=val.cmp,x=X6,R=[['Strong','Weaker',1],['Stiff','Flexible',1],['Brittle','Ductile',3],['Not tough','Tough',2]];
+  const h=E.out(seg(k,0,.12));
+  alpha(h,()=>{put(x-770,700,-Math.PI/2,()=>strip(560,0,NAVY,{w:64,marks:0}));put(x+130,700,-Math.PI/2,()=>strip(560,0,PINK,{w:64,marks:0}));
+    text('PLA',x-690,196,64,NAVY);text('Milk bottle',x+210,196,64,PINK);});
+  R.forEach((r,i)=>{const y=330+i*122,a=.14+i*.2;[[r[0],x-690,r[2]&1,NAVY,a],[r[1],x+210,r[2]&2,PINK,a+.07]].forEach(([s,X,key,c,t0])=>{
+    const u=seg(k,t0,t0+.1);if(u<=0)return;g.save();g.beginPath();g.rect(X-10,y-92,760,122);g.clip();text(s,X,y+110*(1-E.expo(u)),92,key?c:BRICK);g.restore();});});
+}
+
+/* =============== SUMMARY BOARD =============== */
+function board(t){
+  const k=val.board;if(k<=0)return;
+  const it=[['Strong',NAVY,['needs a large force','to break it']],['Stiff',NAVY,['hard to bend','or stretch']],['Tough',PINK,['absorbs a lot of','energy before','breaking']],['Brittle',NAVY,['breaks with','very little','stretching']],['Ductile',PINK,['stretches a long','way before','breaking']]];
+  it.forEach(([s,c,d],i)=>{const u=seg(k,i*.18,i*.18+.22);if(u<=0)return;const x=X7-860+i*359,cx=x+142,b=E.back(seg(u,0,.6));
+    alpha(seg(u,0,.3),()=>put(cx,330,0,()=>icon(i,t),b));
+    alpha(seg(u,.35,.8),()=>{const y=(1-E.out(seg(u,.35,1)))*24;line([[x,560],[x+284,560]],5,c);text(s,x,640+y,68,c);d.forEach((l,j)=>text(l,x,692+j*44+y,33,NAVY));});});
+}
+function icon(i,t){
+  if(i===0){rect(-90,-190,180,16,MID);put(0,-174,Math.PI/2,()=>strip(150,0,NAVY,{w:40}));line([[0,-24],[0,166]],6,MID);for(let j=0;j<5;j++){rect(-72,132-j*34,144,30,SOFT);rect(-72,155-j*34,144,7,MID);}rect(-46,162,92,9,MID);}
+  if(i===1){rect(-142,-70,52,240,BRICK);rect(-142,-96,52,76,SOFT);dash([-90,-58],[142,-58],SOFT,1,2.4);line([[-90,-58],[-20,-56],[50,-51],[118,-42]],24,NAVY);put(98,-36,0,()=>weight(0,0),.86);}
+  if(i===2){for(const s of[-1,1])rect(s*142-(s<0?0:26),10,26,160,BRICK);g.beginPath();g.moveTo(-142,8);g.quadraticCurveTo(-60,20,-30,72);g.quadraticCurveTo(0,108,30,72);g.quadraticCurveTo(60,20,142,8);g.lineWidth=20;g.strokeStyle=PINK;g.lineCap='butt';g.stroke();ball(0,38+2*Math.sin(t*2),42);}
+  if(i===3){const o=3*Math.sin(t*2);put(-142-o,20,0,()=>strip(252,0,NAVY,{brittle:1,gap:32+2*o,marks:0}));}
+  if(i===4){put(-142,20,0,()=>strip(105,179,PINK,{duct:1,marks:0}));const o=3*Math.sin(t*2);arrow(-20,84,-Math.PI/2,112+o,14,MID);arrow(20,84,Math.PI/2,112+o,14,MID);}
+}
+
+/* =============== WORDS =============== */
+function words(S,off,L,R){
+  if(!S||!S.word)return;
+  g.textBaseline='alphabetic';g.textAlign='left';g.font=FONT(92);g.letterSpacing='-1.5px';g.fillStyle=S.pink?PINK:NAVY;g.fillText(S.word,L,980+off);
+  if(S.right){g.font=FONT(60);g.letterSpacing='-.6px';g.fillStyle=NAVY;g.textAlign='right';g.fillText(S.right,R,980+off);g.textAlign='left';}
+}
+function band(){
+  g.save();g.beginPath();g.rect(XL,GROUND+34,XR-XL,130);g.clip();
+  const a=clamp((clock-wordT+.3)/.45),b=clamp((clock-wordT)/.75);
+  if(prevWord&&a<1)words(prevWord,-130*E.in(a),100,1820);
+  if(b>0)words(word,130*(1-E.expo(b)),100,1820);
+  g.restore();
+}
+
+/* =============== FRAME =============== */
+let Wd=0,Hh=0,K=1,OX=0,OY=0,dpr=1,XL=0,XR=1920;
+function size(){ dpr=Math.min(devicePixelRatio||1,3200/innerWidth,2);dpr=Math.max(dpr,1);Wd=innerWidth;Hh=innerHeight;cv.width=Math.round(Wd*dpr);cv.height=Math.round(Hh*dpr);
+  K=Math.min(Wd/1920,Hh/1080);OX=(Wd-1920*K)/2;OY=(Hh-1080*K)/2;XL=-OX/K;XR=1920+OX/K; }
+addEventListener('resize',size);size();
+const jolt=(q,a)=>q>0&&q<1?a*Math.exp(-q*8):0;
+function draw(){
+  const t=clock;
+  g.setTransform(dpr,0,0,dpr,0,0);g.globalAlpha=1;g.fillStyle='#fff';g.fillRect(0,0,Wd,Hh);
+  g.setTransform(K*dpr,0,0,K*dpr,OX*dpr,OY*dpr);
+  const top=-OY/K;
+  g.save();g.beginPath();g.rect(XL,top,XR-XL,GROUND-top);g.clip();
+  const sh=jolt(val.hang-BREAK-.2,12)+jolt(val.snap-SN,9)+jolt(val.draw-5.75,5)+jolt(val.drop-HIT,10)+jolt(val.knock-KH,8)+jolt(val.knock-KH-1.25,14);
+  g.translate(960+Math.sin(t*83)*sh,430+Math.cos(t*71)*sh);g.scale(cam.s,cam.s);g.translate(-cam.x,-cam.y);
+  const near=x=>Math.abs(x-cam.x)<(XR-XL)/2/cam.s+960;
+  if(near(X0))origin(val.intro);
+  if(near(X1))strong(val.hang);
+  if(near(X2))stiff(val.bend);
+  if(near(X3))pull(val.snap,val.draw);
+  if(near(X4))tough();
+  if(near(X5))knock();
+  if(near(X6))compare();
+  if(near(X7))board(t);
+  g.restore();
+  /* ground line */
+  const gl=E.io(seg(val.intro,0,.8));if(gl>0)rect(XL,GROUND,(XR-XL)*gl,5,NAVY);
+  band();
+}
+let last=performance.now(), held=false;              // held lets a tool step the clock by hand
+function frame(now){
+  if(!held){clock+=Math.min(.1,(now-last)/1000);last=now;tick();draw();}
+  requestAnimationFrame(frame);
+}
+
+/* =============== CONTROLS =============== */
+const next=()=>go(step+1),back=()=>go(step-1),replay=()=>go(step,true);
+const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+let idleT;const idle=()=>document.body.classList.add('idle');
+const wake=()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(idle,2200);};
+addEventListener('pointermove',wake);
+/* tap or click: left quarter goes back, anywhere else goes on. Swipe left for next, right for back, down to replay. */
+let press=null;
+addEventListener('pointerdown',e=>{ if(e.button>0) return; press=press||!e.isPrimary?null:{id:e.pointerId,x:e.clientX,y:e.clientY}; });
+addEventListener('pointercancel',()=>{press=null;});
+addEventListener('pointerup',e=>{
+  if(!press||e.pointerId!==press.id) return;
+  const dx=e.clientX-press.x, dy=e.clientY-press.y, ax=Math.abs(dx), ay=Math.abs(dy); press=null;
+  if(ax<30&&ay<30) e.clientX<innerWidth*.25?back():next();
+  else if(ax>ay) dx<0?next():back();
+  else if(dy>80) replay();
+});
+for(const n of ['touchstart','touchmove','gesturestart']) document.addEventListener(n,e=>e.preventDefault(),{passive:false});
+addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey) return;
+  const k=e.key,m={ArrowRight:next,PageDown:next,' ':next,ArrowLeft:back,PageUp:back,r:replay,R:replay,f:full,F:full,Home:()=>go(0,true)}[k];
+  if(m){e.preventDefault();clearTimeout(idleT);idle();m();}
+});
+go(0,true);
+requestAnimationFrame(n=>{last=n;requestAnimationFrame(frame);});
+</script>
+</body>
+</html>

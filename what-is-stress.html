@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is stress?</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+html,body{height:100%;overflow:hidden;background:#fff}
+body{font-family:Helvetica,"Helvetica Neue",Arial,sans-serif;color:#1b1f45;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.idle{cursor:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Animation introducing stress. Pressure is force spread over a surface. Stress is force carried inside a material, found by dividing force by cross-sectional area and measured in megapascals. Worked examples follow, then a plate with a hole breaks where the stress is highest."></canvas>
+<script>
+'use strict';
+/* Pink is always stress. Navy is force. */
+const NAVY='#1b1f45', PINK='#ea008a', MID='#4d5285', SOFT='#7b80ad', BRICK='#a9adc9', FAINT='#dfe1ec', AX='#6b6f87';
+const cv=document.getElementById('c'), g=cv.getContext('2d');
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, seg=(t,a,b)=>clamp((t-a)/(b-a));
+const E={
+  lin:t=>t, io:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, out:t=>1-Math.pow(1-t,3), in:t=>t*t*t,
+  expo:t=>t>=1?1:1-Math.pow(2,-10*t), sine:t=>.5-.5*Math.cos(Math.PI*t),
+  back:t=>{const c=1.4;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);}
+};
+let seed=31; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+
+/* =============== STATIONS =============== */
+const GROUND=860, XA=960, XB=3360, XC=5760, XD=8160, XE=10560, XF=12960;
+const at=(x,s=1)=>({s,x,y:GROUND-430/s}), FACE={s:4,x:XB+8,y:425};
+
+/* =============== STEPS ===============
+   Each step lists what changes: [value, duration, delay, easing]. Steps also run backwards. */
+const base={intro:0,press:0, pull:0,open:0,share:0,eq:0,mpa:0,half:0, strip:0,cut:0,len:0,ex1:0,area1:0,str1:0, hang:0,wt:0,area2:0,str2:0, plate:0,far:0,near:0,brk:0, sum:0};
+const steps=[
+ {word:'',cam:[at(XA),1.2], p:{intro:[1.6,1.6,.1,'lin']}},
+ {word:'Pressure',right:'force spread over a surface',cam:[at(XA),1], p:{press:[1,2.8,.3,'lin']}},
+ {word:'What about inside a material?',cam:[at(XB),2], p:{pull:[1,1.2,1.8]}},
+ {word:'Cut it open',right:'an imaginary slice',cam:[FACE,2.2], p:{open:[1,1.5,1.9]}},
+ {word:'Stress',right:'the force each mm² has to carry',c:PINK,cam:[FACE,1], p:{share:[1,2.6,.3,'lin']}},
+ {word:'σ = F ÷ A',right:'stress = force ÷ area',c:PINK,cam:[FACE,1], p:{eq:[1,2.4,.3,'lin']}},
+ {word:'Megapascals (MPa)',right:'1 MPa = 1 N on every mm²',c:PINK,cam:[FACE,1], p:{mpa:[1,1.8,.3,'lin']}},
+ {word:'Half the area',right:'double the stress',c:NAVY,rc:PINK,cam:[FACE,1], p:{half:[1,2.2,.4]}},
+ {word:'Which area do we use?',cam:[at(XC),2.4], p:{strip:[1,2,1.8,'lin']}},
+ {word:'The cross-section',right:'the face you see if you cut across the pull',cam:[at(XC),1], p:{cut:[1,1.8,.4]}},
+ {word:'Length doesn’t matter',right:'same cross-section',cam:[at(XC),1], p:{len:[1,4.6,.4,'lin']}},
+ {word:'Example 1',right:'480 N pulls on this strip',cam:[at(XC),1], p:{ex1:[1,1.2,.3]}},
+ {word:'Find the area',right:'8 × 4 = 32 mm²',cam:[at(XC),1], p:{area1:[1,2.4,.3,'lin']}},
+ {word:'Find the stress',right:'480 ÷ 32 = 15 MPa',c:PINK,cam:[at(XC),1], p:{str1:[1,2,.3,'lin']}},
+ {word:'Example 2',right:'20 kg hangs from this bar',cam:[at(XD),2], p:{hang:[1,1.8,1.7,'lin']}},
+ {word:'Mass is not a force',right:'20 × 9.8 = 196 N',cam:[at(XD),1], p:{wt:[1,1.4,.3]}},
+ {word:'Find the area',right:'7 × 7 = 49 mm²',cam:[at(XD),1], p:{area2:[1,2.2,.3,'lin']}},
+ {word:'Find the stress',right:'196 ÷ 49 = 4 MPa',c:PINK,cam:[at(XD),1], p:{str2:[1,1.6,.3,'lin']}},
+ {word:'Where will it break?',cam:[at(XE),2], p:{plate:[1,1.6,1.7,'lin']}},
+ {word:'Away from the hole',right:'400 ÷ 40 = 10 MPa',c:NAVY,rc:PINK,cam:[at(XE),1], p:{far:[1,2.2,.3,'lin']}},
+ {word:'Beside the hole',right:'400 ÷ 20 = 20 MPa',c:NAVY,rc:PINK,cam:[at(XE),1], p:{near:[1,2.2,.3,'lin']}},
+ {word:'It breaks where stress is highest',c:PINK,cam:[at(XE),1], p:{brk:[4,4,1,'lin']}},
+ {word:'sum',cam:[at(XF),2], p:{sum:[1,5.5,1.7,'lin']}}
+];
+steps.reduce((a,s)=>s.end={...a,...Object.fromEntries(Object.entries(s.p).map(([k,v])=>[k,v[0]]))},base);
+
+const val={...base}, tw={};
+const cam={...at(XA)}; let camTw=null;
+let step=0, word=steps[0], prevWord=null, wordT=-9;
+let clock=0;                                         // seconds, real time
+function go(i,replay){
+  if(i<0||i>=steps.length) return;
+  const fwd=i>step||replay;
+  if(replay){ Object.assign(val,i?steps[i-1].end:base); for(const k in tw) delete tw[k]; if(i) Object.assign(cam,steps[i].cam[0]); camTw=null; }
+  else if(fwd){ for(const k in tw){val[k]=tw[k].to;delete tw[k];} }
+  const S=steps[i];
+  for(const k in base){
+    const spec=fwd&&S.p[k], to=S.end[k];
+    if(!spec&&val[k]===to){ delete tw[k]; continue; }
+    tw[k]={from:val[k],to,t0:clock+(spec?spec[2]||0:0),d:spec?spec[1]:(fwd?.5:.9),e:E[spec&&spec[3]||'io']};
+  }
+  camTw={a:{...cam},b:S.cam[0],t0:clock,d:fwd?S.cam[1]:1.3};
+  prevWord=replay?null:word; word=S; wordT=clock+(fwd?.35:.1); step=i;
+}
+function tick(){
+  for(const k in tw){ const t=tw[k]; if(clock<t.t0) continue;
+    if(!t.go){t.go=1;t.from=val[k];}
+    const u=clamp((clock-t.t0)/t.d); val[k]=lerp(t.from,t.to,t.e(u)); if(u>=1){val[k]=t.to;delete tw[k];} }
+  if(camTw){ const {a,b,t0,d}=camTw,u=clamp((clock-t0)/d),e=E.io(u);
+    cam.s=a.s*Math.pow(b.s/a.s,e);cam.x=lerp(a.x,b.x,e);cam.y=lerp(a.y,b.y,e); if(u>=1)camTw=null; }
+}
+
+/* =============== DRAWING =============== */
+const line=(pts,w,c,cap='butt')=>{g.lineWidth=w;g.strokeStyle=c;g.lineCap=cap;g.lineJoin='miter';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();};
+const poly=(pts,c)=>{g.fillStyle=c;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();};
+const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+const FONT=s=>`700 ${s}px Helvetica,"Helvetica Neue",Arial,sans-serif`;
+function text(s,x,y,size,c,al='left',b='alphabetic'){g.font=FONT(size);g.letterSpacing='0px';g.fillStyle=c;g.textAlign=al;g.textBaseline=b;g.fillText(s,x,y);}
+const alpha=(a,f)=>{if(a<=0)return;const o=g.globalAlpha;g.globalAlpha=o*Math.min(1,a);f();g.globalAlpha=o;};
+/* arrow from (x,y). ang: 0 up, PI/2 right, PI down. edge adds a white outline */
+function arrow(x,y,ang,len,w,c,edge=0){ if(len<w*.08)return;const h=Math.min(w*1.9,len*.6),hw=Math.min(w*1.2,h*.72);
+  g.save();g.translate(x,y);g.rotate(ang);const p=[[-w/2,0],[-w/2,-len+h],[-hw,-len+h],[0,-len],[hw,-len+h],[w/2,-len+h],[w/2,0]];
+  if(edge){g.lineWidth=edge*2;g.strokeStyle='#fff';g.lineJoin='miter';g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.stroke();}
+  poly(p,c);g.restore(); }
+/* dimension line with an arrowhead at each end, growing out from its middle */
+function dim(ax,ay,bx,by,k=1,c=AX){ if(k<=0)return;const mx=(ax+bx)/2,my=(ay+by)/2;ax=lerp(mx,ax,k);ay=lerp(my,ay,k);bx=lerp(mx,bx,k);by=lerp(my,by,k);const a=Math.atan2(by-ay,bx-ax),L=Math.hypot(bx-ax,by-ay),z=Math.min(20,L*.4);
+  line([[ax+Math.cos(a)*z*.7,ay+Math.sin(a)*z*.7],[bx-Math.cos(a)*z*.7,by-Math.sin(a)*z*.7]],4.5,c);
+  for(const [x,y,t] of[[bx,by,a],[ax,ay,a+Math.PI]]){g.save();g.translate(x,y);g.rotate(t);poly([[0,0],[-z,-z*.42],[-z,z*.42]],c);g.restore();} }
+/* a solid box seen from the front, right and above. (x,y) is its top front left corner */
+function box(x,y,w,h,dx,dy,f=BRICK,s=SOFT,t=FAINT){ poly([[x,y],[x+w,y],[x+w+dx,y+dy],[x+dx,y+dy]],t);poly([[x+w,y],[x+w+dx,y+dy],[x+w+dx,y+dy+h],[x+w,y+h]],s);rect(x,y,w,h,f); }
+
+/* =============== PRESSURE =============== */
+function pressure(){
+  const i=E.out(seg(val.intro,.5,1.4)),p=val.press,x=XA-280,y=640,w=400,h=64,dx=170,dy=-165;if(i<=0)return;
+  alpha(i*2,()=>{g.save();g.translate(0,(1-i)*120);box(x,y,w,h,dx,dy,MID,NAVY,SOFT);line([[x+w/2,y],[x+w/2+dx,y+dy]],5,'#fff');line([[x+dx/2,y+dy/2],[x+w+dx/2,y+dy/2]],5,'#fff');g.restore();});
+  if(p<=0)return;const cx=x+w/2+dx/2,cy=y+dy/2,one=E.back(seg(p,0,.25)),sp=seg(p,.42,1);
+  alpha(1-seg(sp,.05,.35),()=>{arrow(cx,cy-380,Math.PI,370*one,62,NAVY,6);});
+  if(sp>0)for(let j=1;j>=0;j--)for(let k=0;k<2;k++){const q=E.back(seg(sp,.12+k*.14+j*.1,.55+k*.14+j*.1)),X=x+w*(k+.5)/2+dx*(j+.5)/2,Y=y+dy*(j+.5)/2;arrow(X,Y-190,Math.PI,186*q,34,NAVY,5);}
+}
+
+/* =============== INSIDE A BAR ===============
+   60 N on a 4 mm x 3 mm bar. Each square is 1 mm x 1 mm. */
+const U=22,TOP=236,BOT=624,CUT=476,GAP=104,DX=26,DY=-32,ROWS=3;
+function bar(t){
+  const open=val.open,gap=GAP*E.io(seg(open,.1,1)),th=val.half,cols=lerp(4,2,th),w=cols*U,x=XB-w/2,each=60/(cols*ROWS);
+  if(open<=0)box(x,TOP,w,BOT-TOP,DX,DY);else{
+    box(x,CUT,w,BOT-CUT,DX,DY,BRICK,SOFT,NAVY);
+    const P=(i,j)=>[XB-2*U+i*U+j/ROWS*DX,CUT+j/ROWS*DY];
+    g.save();g.beginPath();[[x,CUT],[x+w,CUT],[x+w+DX,CUT+DY],[x+DX,CUT+DY]].forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.clip();
+    for(let i=1;i<4;i++)line([P(i,0),P(i,ROWS)],1.1,'#fff');for(let j=1;j<ROWS;j++)line([P(0,j),P(4,j)],1.1,'#fff');g.restore();
+    if(val.share>0){const s=val.share,one=E.back(seg(s,0,.2)),sp=seg(s,.36,1),mx=XB+DX/2,my=CUT+DY/2,foc=seg(val.mpa,0,.35)*(1-seg(th,0,.2));
+      alpha(1-seg(sp,.05,.3),()=>arrow(mx,my,0,64*one,16,PINK,1.4));
+      if(sp>0)for(let j=ROWS-1;j>=0;j--)for(let i=0;i<4;i++){const inn=clamp(i===0||i===3?1-(4-cols)/2*1.6:1),k=E.back(seg(sp,.05+i*.08+j*.09,.45+i*.08+j*.09)),q=P(i+.5,j+.5),me=i===3&&j===0;
+        if(inn>0&&k>0)alpha(inn*(me?1:1-.72*foc),()=>arrow(q[0],q[1],0,each*5.4*k*(1+.018*Math.sin(t*6+i*1.7+j)),6,PINK,1.1));}}
+    box(x,TOP,w,CUT-gap-TOP,DX,DY);
+  }
+  /* grips and pull */
+  for(const [y,d] of[[TOP,1],[BOT,-1]]){const a=d>0?y-52:y-12;box(XB-74,a,148,64,DX,DY,MID,NAVY,SOFT);const px=XB+(d>0?DX/2:0),ay=d>0?a-22:a+72;arrow(px,ay,d>0?0:Math.PI,112*E.back(seg(val.pull,0,.8)),30,NAVY);alpha(seg(val.pull,.5,1),()=>text('60 N',px+56,ay-d*46+16,50,NAVY));}
+  /* the sum, written across the picture */
+  const e=val.eq,n=th<.5?12:6,sw=Math.max(1-seg(th,.05,.2),seg(th,.85,1)),m=seg(val.mpa,.45,.65),L=876,R=1052-960+XB;
+  alpha(seg(e,.05,.25),()=>text('60 N',XB-84,428,17,NAVY,'right'));
+  alpha(seg(e,.3,.5)*sw,()=>text(`÷ ${n} mm²`,XB-84,449,15,NAVY,'right'));
+  alpha(seg(e,.6,.8)*sw,()=>{alpha(1-m,()=>{text(`= ${60/n} N`,R,428,17,PINK);text('on each mm²',R,447,13,PINK);});alpha(m,()=>text(`= ${60/n} MPa`,R,436,20,PINK));});
+}
+
+/* =============== A STRIP: WHICH AREA? ===============
+   50 mm long, 8 mm wide, 4 mm thick. */
+function strip(t){
+  const s=val.strip;if(s<=0)return;const f=1+(val.len>0&&val.len<1?-.42*Math.sin(Math.PI*2*val.len)*(val.len<.5?1:.55):0),
+    dx=190,dy=-200,h=104,y=470,full=560*f,gap=360*E.io(val.cut),lw=full/2,cx=XC-dx/2-20,xl=cx-gap/2-lw,xr=cx+gap/2,k=E.out(seg(s,0,.35));
+  alpha(k*2,()=>{g.save();g.translate(0,(1-k)*80);
+    if(gap<=.5)box(cx-lw,y,full,h,dx,dy);else{box(xr,y,lw,h,dx,dy);box(xl,y,lw,h,dx,dy,BRICK,NAVY,FAINT);}
+    g.restore();});
+  const fx=xl+lw,P=(a,b)=>[fx+dx*a/8,y+dy*a/8+h*b/4];              // the cut face: a goes back, b goes down
+  if(gap>.5){
+    const a1=val.area1;
+    if(a1>0){g.save();g.beginPath();[P(0,0),P(8,0),P(8,4),P(0,4)].forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.clip();
+      for(let i=0;i<8;i++)for(let j=0;j<4;j++){const q=E.out(clamp(a1*1.25*32-(i*4+j)));if(q<=0)continue;const m=P(i+.5,j+.5),c=[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)].map(p=>[lerp(m[0],p[0],q),lerp(m[1],p[1],q)]);poly(c,MID);}
+      for(let i=1;i<8;i++){const q=seg(a1,i/10,i/10+.1);if(q>0)line([P(i,0),[P(i,0)[0],lerp(P(i,0)[1],P(i,4)[1],q)]],2,'#fff');}for(let j=1;j<4;j++){const q=seg(a1,.1,.9),p=P(0,j),r=P(8,j);line([p,[lerp(p[0],r[0],q),lerp(p[1],r[1],q)]],2,'#fff');}g.restore();}
+    const s1=val.str1;if(s1>0)for(let i=7;i>=0;i--)for(let j=0;j<4;j++){const q=E.back(seg(s1,.02+(7-i)*.035+j*.04,.4+(7-i)*.035+j*.04)),p=P(i+.5,j+.5);if(q>0)arrow(p[0],p[1],Math.PI/2,92*q*(1+.02*Math.sin(t*6+i+j*2)),8.5,PINK,1.6);}
+  }
+  /* sizes. The two that matter move to the cut face */
+  const d=seg(s,.4,.8),c=E.io(val.cut);
+  alpha(seg(s,.4,.6)*(1-seg(val.cut,0,.25)),()=>{const yy=y+h+52,L0=gap>.5?xl:cx-lw,L1=gap>.5?xr+lw:cx+lw;dim(L0,yy,L1,yy,d);text(Math.round(50*f)+' mm',(L0+L1)/2,yy+58,46,AX,'center');});
+  const wx=lerp(cx+lw,fx,c),tx=lerp(cx-lw+44,fx-34,c);
+  alpha(seg(s,.55,.75)*(1-seg(val.str1,0,.15)),()=>{dim(wx+26,y+h+22,wx+dx+26,y+dy+h+22,seg(s,.55,.95));text('8 mm',wx+dx/2+58,y+h/2+dy/2+h/2+58,46,NAVY);});
+  alpha(seg(s,.7,.9),()=>{dim(tx,y,tx,y+h,seg(s,.7,1));text('4 mm',lerp(tx+24,tx-22,c),y+h/2+16,44,NAVY,c>.5?'right':'left');});
+  /* pull */
+  const e=val.ex1,ay=y+dy/2+h/2,La=(gap>.5?xl:cx-lw)+dx/2-34,Ra=(gap>.5?xr+lw:cx+lw)+dx+50;
+  const pk=E.back(seg(s,.75,1));arrow(La,ay,-Math.PI/2,120*pk,40,NAVY);arrow(Ra,ay,Math.PI/2,120*pk,40,NAVY);
+  alpha(e,()=>{text('480 N',La-64,ay-66,50,NAVY,'center');text('480 N',Ra+60,ay-66,50,NAVY,'center');});
+  alpha(seg(val.str1,.6,.85),()=>text('15 MPa',fx+dx+8,y+dy-38,64,PINK,'center'));
+}
+
+/* =============== A HANGING MASS ===============
+   20 kg on a 7 mm x 7 mm bar. */
+function hanging(t){
+  const s=val.hang;if(s<=0)return;const w=196,dx=92,dy=-92,x=XD-w/2-40,y0=170,y1=520,m=372,k=E.out(seg(s,0,.4)),mk=E.back(seg(s,.3,.75));
+  const a=val.area2,cut=E.io(seg(a,0,.4)),gp=190*cut;
+  alpha(k*2,()=>{g.save();g.translate(0,-(1-k)*160);
+    const c=x+w/2+dx/4;alpha(mk*2,()=>{g.save();g.translate(0,(1-mk)*60+gp*.36);rect(c-10,y1-8,20,46,MID);poly([[c-104,y1+36],[c+104,y1+36],[c+142,y1+226],[c-142,y1+226]],MID);text('20 kg',c,y1+158,76,'#fff','center');g.restore();});
+    if(cut<=0)box(x,y0,w,y1-y0,dx,dy);else{const o=gp*.36;box(x,m+o,w,y1-m,dx,dy,BRICK,SOFT,NAVY);
+      const P=(i,j)=>[x+w*i/7+dx*j/7,m+o+dy*j/7],q=seg(a,.45,.95);for(let i=1;i<7;i++){const u=P(i,0),v=P(i,7);line([u,[lerp(u[0],v[0],q),lerp(u[1],v[1],q)]],2,'#fff');const u2=P(0,i),v2=P(7,i);line([u2,[lerp(u2[0],v2[0],q),lerp(u2[1],v2[1],q)]],2,'#fff');}
+      const z=val.str2;if(z>0)for(let j=6;j>=0;j--)for(let i=0;i<7;i++){const r=E.back(seg(z,.02+i*.04+j*.04,.4+i*.04+j*.04)),p=P(i+.5,j+.5);if(r>0)arrow(p[0],p[1],0,46*r*(1+.02*Math.sin(t*6+i+j)),9,PINK,1.4);}
+      box(x,y0,w,m-gp*.64-y0,dx,dy);}
+    box(x-60,96,w+120,84,dx,dy*.7,MID,NAVY,SOFT);g.restore();});
+  const o=gp*.36,dk=seg(s,.7,1);alpha(dk,()=>{dim(x+2,m+o+34,x+w-2,m+o+34,dk,NAVY);text('7 mm',x+w/2,m+o+84,44,NAVY,'center');dim(x+w+26,m+o+22,x+w+dx+26,m+o+dy+22,dk,NAVY);text('7 mm',x+w+dx/2+58,m+o+30,44,NAVY);});
+  const f=val.wt,c=x+w/2+dx/4;if(f>0){const X=c+236,Y=y1+42+o;arrow(X,Y,Math.PI,180*E.back(f),46,NAVY);alpha(seg(f,.4,.8),()=>text('196 N',X+78,Y+98,60,NAVY));}
+  alpha(seg(val.str2,.6,.9),()=>text('4 MPa',x-60,m-20,72,PINK,'right'));
+}
+
+/* =============== A PLATE WITH A HOLE ===============
+   20 mm wide, 2 mm thick, 10 mm hole, pulled with 400 N. 1 mm = 13 units. */
+const MMU=13, JAG=Array.from({length:7},(_,i)=>(i%2?1:-1)*(3+rnd()*8));
+const bits=Array.from({length:26},()=>({x:rnd()-.5,y:rnd(),vx:(rnd()-.5)*520,vy:-260+rnd()*300,r:4+rnd()*8,a:rnd()*6,w:-10+rnd()*20}));
+function plate(t){
+  const s=val.plate;if(s<=0)return;const H=20*MMU,R=5*MMU,W=960,x=XE-W/2-12,y=300,hx=XE-12,hy=y+H/2,d=28,k=E.out(seg(s,0,.45)),q=val.brk-.3,gap=q>0?70*E.out(seg(q,0,.22))+5*Math.exp(-q*5)*Math.sin(q*50):0;
+  const half=(sd,off)=>{const e=JAG.slice(0,4),X=hx+off,ends=sd<0?x+off:x+W+off,path=()=>{g.beginPath();g.moveTo(ends,y);
+      if(q>0){g.lineTo(X+JAG[0],y);for(let i=1;i<4;i++)g.lineTo(X+JAG[i],y+(H/2-R)*i/3);g.arc(X,hy,R,-Math.PI/2,Math.PI/2,sd<0);for(let i=0;i<4;i++)g.lineTo(X+JAG[i+2],hy+R+(H/2-R)*i/3);}
+      else{g.lineTo(X,y);g.lineTo(X,hy-R);g.arc(X,hy,R,-Math.PI/2,Math.PI/2,sd<0);g.lineTo(X,y+H);}
+      g.lineTo(ends,y+H);g.closePath();};
+    poly([[Math.min(ends,X),y],[Math.max(ends,X),y],[Math.max(ends,X)+d,y-d],[Math.min(ends,X)+d,y-d]],FAINT);
+    if(sd>0)poly([[ends,y],[ends+d,y-d],[ends+d,y+H-d],[ends,y+H]],SOFT);path();g.fillStyle=BRICK;g.fill();if(q<=0){g.lineWidth=1.5;g.strokeStyle=BRICK;line([[X,y],[X,hy-R]],2,BRICK);line([[X,hy+R],[X,y+H]],2,BRICK);}};
+  alpha(k*2,()=>{g.save();g.translate(0,(1-k)*70);
+    if(q<=0){g.save();g.beginPath();g.arc(hx,hy,R,0,7);g.clip();rect(hx-R,hy-R,2*R,2*R,SOFT);g.fillStyle='#fff';g.beginPath();g.arc(hx+d,hy-d,R,0,7);g.fill();g.restore();}
+    half(-1,-gap*.35);half(1,gap*.65);g.restore();});
+  const pk=E.back(seg(s,.45,.8))*(q>0?1-seg(q,0,.12):1);arrow(x-24-gap*.35,hy,-Math.PI/2,130*pk,46,NAVY);arrow(x+W+d+24+gap*.65,hy,Math.PI/2,130*pk,46,NAVY);
+  alpha(seg(s,.7,1)*(q>0?1-seg(q,0,.12):1),()=>{text('400 N',x-92,hy-82,54,NAVY,'center');text('400 N',x+W+d+92,hy-82,54,NAVY,'center');});
+  /* the same total force crosses every section. Fewer arrows means each one carries more */
+  const sect=(v,X,rows,len,mpa,sizes)=>{if(v<=0)return;const fade=q>0?1-seg(q,0,.15):1;alpha(fade,()=>{
+      for(const [a,b] of sizes)line([[X,lerp((a+b)/2,a,E.io(seg(v,0,.3)))],[X,lerp((a+b)/2,b,E.io(seg(v,0,.3)))]],7,PINK);
+      rows.forEach((Y,i)=>{const r=E.back(seg(v,.25+i*.03,.6+i*.03));if(r>0)arrow(X+3,Y,Math.PI/2,len*r*(1+.02*Math.sin(t*6+i)),13,PINK,2);});
+      alpha(seg(v,.6,.85),()=>text(mpa,X+len/2,y-d-34,62,PINK,'center'));});};
+  const step=2.5*MMU,ya=i=>y+step*(i+.5);
+  const xf=XE-400;sect(val.far,xf,[0,1,2,3,4,5,6,7].map(ya),62,'10 MPa',[[y,y+H]]);
+  sect(val.near,hx,[0,1,6,7].map(ya),124,'20 MPa',[[y,hy-R],[hy+R,y+H]]);
+  /* sizes under the plate */
+  const fd=q>0?1-seg(q,0,.15):1;
+  alpha(seg(val.far,.1,.4)*fd,()=>{text('20 mm × 2 mm',xf+10,y+H+66,42,NAVY,'center');text('= 40 mm²',xf+10,y+H+116,42,NAVY,'center');});
+  alpha(seg(val.near,.1,.4)*fd,()=>{text('(20 − 10) mm × 2 mm',hx+100,y+H+66,42,NAVY,'center');text('= 20 mm²',hx+100,y+H+116,42,NAVY,'center');});
+  if(q>0&&q<1.7)for(let i=0;i<26;i++){const b=bits[i],Y0=i%2?y+b.y*(H/2-R):hy+R+b.y*(H/2-R);alpha(1-seg(q,1,1.7),()=>{g.save();g.translate(hx+gap*.15+b.x*26+b.vx*q*.7,Math.min(850,Y0+b.vy*q+800*q*q));g.rotate(b.a+b.w*Math.min(q,.9));poly([[-b.r,-b.r*.5],[b.r,-b.r*.2],[b.r*.2,b.r*.8]],SOFT);g.restore();});}
+}
+
+/* =============== RECAP =============== */
+function recap(){
+  const k=val.sum;if(k<=0)return;const it=[['σ',PINK,'stress','MPa',XF-560],['=',NAVY,'','',XF-280],['F',NAVY,'force','N',XF],['÷',NAVY,'','',XF+280],['A',NAVY,'area','mm²',XF+560]];
+  it.forEach(([s,c,n,u,x],i)=>{const a=seg(k,i*.045,i*.045+.12),e=E.back(a);if(a<=0)return;alpha(a*2,()=>{g.save();g.translate(x,430+(1-e)*60);text(s,0,0,280,c,'center');g.restore();});
+    if(n)alpha(seg(k,.2+i*.02,.32+i*.02),()=>{text(n,x,560,72,c,'center');text(u,x,634,50,AX,'center');});});
+}
+
+/* =============== WORDS =============== */
+function words(S,off){
+  if(!S||!S.word||S.word==='sum')return;
+  g.textBaseline='alphabetic';g.textAlign='left';g.font=FONT(92);g.letterSpacing='-1.5px';g.fillStyle=S.c||NAVY;g.fillText(S.word,100,980+off);
+  if(S.right){const w=g.measureText(S.word).width;let z=60;g.letterSpacing='-.6px';g.font=FONT(z);const m=g.measureText(S.right).width,room=1720-w-60;if(m>room)z=Math.floor(z*room/m);g.font=FONT(z);g.fillStyle=S.rc||S.c||NAVY;g.textAlign='right';g.fillText(S.right,1820,980+off);g.textAlign='left';}
+}
+function band(){
+  g.save();g.beginPath();g.rect(XL,GROUND+34,XR-XL,130);g.clip();
+  const a=clamp((clock-wordT+.3)/.45),b=clamp((clock-wordT)/.75);
+  if(prevWord&&a<1)words(prevWord,-130*E.in(a));
+  if(b>0)words(word,130*(1-E.expo(b)));
+  if(val.sum>0){const it=[['More force, more stress',NAVY,.4],['Less area, more stress',NAVY,.6],['Highest stress breaks first',PINK,.8]],f=()=>{g.font=FONT(48);g.letterSpacing='-.5px';};f();const ws=it.map(s=>g.measureText(s[0]).width),gp=(1720-ws.reduce((p,c)=>p+c,0))/2;let x=100;
+    it.forEach((s,i)=>{const u=seg(val.sum,s[2],s[2]+.12);f();g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle=s[1];if(u>0)g.fillText(s[0],x,976+110*(1-E.expo(u)));x+=ws[i]+gp;});}
+  g.restore();
+}
+
+/* =============== FRAME =============== */
+let Wd=0,Hh=0,K=1,OX=0,OY=0,dpr=1,XL=0,XR=1920;
+function size(){ dpr=Math.min(devicePixelRatio||1,3200/innerWidth,2);dpr=Math.max(dpr,1);Wd=innerWidth;Hh=innerHeight;cv.width=Math.round(Wd*dpr);cv.height=Math.round(Hh*dpr);
+  K=Math.min(Wd/1920,Hh/1080);OX=(Wd-1920*K)/2;OY=(Hh-1080*K)/2;XL=-OX/K;XR=1920+OX/K; }
+addEventListener('resize',size);size();
+function draw(){
+  const t=clock;
+  g.setTransform(dpr,0,0,dpr,0,0);g.globalAlpha=1;g.fillStyle='#fff';g.fillRect(0,0,Wd,Hh);
+  g.setTransform(K*dpr,0,0,K*dpr,OX*dpr,OY*dpr);
+  const top=-OY/K;
+  g.save();g.beginPath();g.rect(XL,top,XR-XL,GROUND-top);g.clip();
+  const q=val.brk-.3,sh=q>0&&q<1?12*Math.exp(-q*8):0;
+  g.translate(960+Math.sin(t*83)*sh,430+Math.cos(t*71)*sh);g.scale(cam.s,cam.s);g.translate(-cam.x,-cam.y);
+  const near=x=>Math.abs(x-cam.x)<(XR-XL)/2/cam.s+960;
+  if(near(XA))pressure();
+  if(near(XB))bar(t);
+  if(near(XC))strip(t);
+  if(near(XD))hanging(t);
+  if(near(XE))plate(t);
+  if(near(XF))recap();
+  g.restore();
+  const gl=E.io(seg(val.intro,0,.8));if(gl>0)rect(XL,GROUND,(XR-XL)*gl,5,NAVY);
+  band();
+}
+let last=performance.now(), held=false;              // held lets a tool step the clock by hand
+function frame(now){
+  if(!held){clock+=Math.min(.1,(now-last)/1000);last=now;tick();draw();}
+  requestAnimationFrame(frame);
+}
+
+/* =============== CONTROLS =============== */
+const next=()=>go(step+1),back=()=>go(step-1),replay=()=>go(step,true);
+const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+let idleT;const idle=()=>document.body.classList.add('idle');
+const wake=()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(idle,2200);};
+addEventListener('pointermove',wake);
+/* tap or click: left quarter goes back, anywhere else goes on. Swipe left for next, right for back, down to replay. */
+let press=null;
+addEventListener('pointerdown',e=>{ if(e.button>0) return; press=press||!e.isPrimary?null:{id:e.pointerId,x:e.clientX,y:e.clientY}; });
+addEventListener('pointercancel',()=>{press=null;});
+addEventListener('pointerup',e=>{
+  if(!press||e.pointerId!==press.id) return;
+  const dx=e.clientX-press.x, dy=e.clientY-press.y, ax=Math.abs(dx), ay=Math.abs(dy); press=null;
+  if(ax<30&&ay<30) e.clientX<innerWidth*.25?back():next();
+  else if(ax>ay) dx<0?next():back();
+  else if(dy>80) replay();
+});
+for(const n of ['touchstart','touchmove','gesturestart']) document.addEventListener(n,e=>e.preventDefault(),{passive:false});
+addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey) return;
+  const k=e.key,m={ArrowRight:next,PageDown:next,' ':next,ArrowLeft:back,PageUp:back,r:replay,R:replay,f:full,F:full,Home:()=>go(0,true)}[k];
+  if(m){e.preventDefault();clearTimeout(idleT);idle();m();}
+});
+go(0,true);
+requestAnimationFrame(n=>{last=n;requestAnimationFrame(frame);});
+</script>
+</body>
+</html>

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is strain?</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+html,body{height:100%;overflow:hidden;background:#fff}
+body{font-family:Helvetica,"Helvetica Neue",Arial,sans-serif;color:#1b1f45;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.idle{cursor:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Animation introducing strain. A strip is pulled and gets longer. Strain is the change in length divided by the original length, has no units and is often written as a percentage. Three worked examples follow, then PLA snaps at about 4 per cent strain while milk bottle plastic keeps stretching."></canvas>
+<script>
+'use strict';
+/* Teal is always stretch and strain. Navy is the original length and the pull. */
+const NAVY='#1b1f45', TEAL='#00857c', MID='#4d5285', SOFT='#7b80ad', BRICK='#a9adc9', FAINT='#dfe1ec', AX='#6b6f87';
+const cv=document.getElementById('c'), g=cv.getContext('2d');
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, seg=(t,a,b)=>clamp((t-a)/(b-a));
+const E={
+  lin:t=>t, io:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, out:t=>1-Math.pow(1-t,3), in:t=>t*t*t,
+  expo:t=>t>=1?1:1-Math.pow(2,-10*t), sine:t=>.5-.5*Math.cos(Math.PI*t),
+  back:t=>{const c=1.4;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);}
+};
+let seed=31; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+
+/* =============== STATIONS =============== */
+const GROUND=860, XA=960, XB=3360, XC=5760, XD=8160, XE=10560, XF=12960, XG=15360, XH=17760;
+const at=(x,s=1)=>({s,x,y:GROUND-430/s});
+
+/* =============== STEPS ===============
+   Each step lists what changes: [value, duration, delay, easing]. Steps also run backwards. */
+const base={intro:0,pull:0,dl:0,len:0, two:0,both:0,cmp:0,ans:0, eq:0,units:0,pct:0, d1:0,d2:0,d3:0, e1:0,e2:0,e3:0, f1:0,f2:0,f3:0, mat:0,lim:0,brk:0, sum:0};
+const steps=[
+ {word:'',cam:[at(XA),1.2], p:{intro:[1.6,1.6,.1,'lin']}},
+ {word:'Pull on a material',right:'and it gets longer',cam:[at(XA),1], p:{pull:[1,1.9,.3,'lin']}},
+ {word:'Change in length, ΔL',right:'how much it stretched',c:TEAL,cam:[at(XA),1], p:{dl:[1,1.1,.3]}},
+ {word:'Original length, L',right:'how long it was to start with',cam:[at(XA),1], p:{len:[1,1.1,.3]}},
+ {word:'Same stretch',right:'both get 25 mm longer',cam:[at(XB),2], p:{two:[1,.9,1.2],both:[1,2,2.3,'lin']}},
+ {word:'Compare it with the original length',cam:[at(XB),1], p:{cmp:[1,1.8,.3,'lin']}},
+ {word:'Strain',right:'how much it stretches for its size',c:TEAL,cam:[at(XB),1], p:{ans:[1,1.8,.3,'lin']}},
+ {word:'ε = ΔL ÷ L',right:'strain = change in length ÷ original length',c:TEAL,cam:[at(XC),2], p:{eq:[1,2.6,1.5,'lin']}},
+ {word:'No units',right:'mm ÷ mm cancels out',c:TEAL,cam:[at(XC),1], p:{units:[1,2.2,.3,'lin']}},
+ {word:'Often a percentage',right:'multiply by 100',c:TEAL,cam:[at(XC),1], p:{pct:[1,2,.3,'lin']}},
+ {word:'Example 1',right:'a 200 mm strip stretches 8 mm',cam:[at(XD),2], p:{d1:[1,2.6,1.6,'lin']}},
+ {word:'Find the strain',right:'8 ÷ 200 = 0.04',c:TEAL,cam:[at(XD),1], p:{d2:[1,2,.3,'lin']}},
+ {word:'Make it a percentage',right:'0.04 × 100 = 4%',c:TEAL,cam:[at(XD),1], p:{d3:[1,.9,.4,'lin']}},
+ {word:'Example 2',right:'a 150 mm strip is now 159 mm long',cam:[at(XE),2], p:{e1:[1,2.6,1.6,'lin']}},
+ {word:'Find the change first',right:'159 − 150 = 9 mm',cam:[at(XE),1], p:{e2:[1,1.2,.3,'lin']}},
+ {word:'Find the strain',right:'9 ÷ 150 = 0.06 = 6%',c:TEAL,cam:[at(XE),1], p:{e3:[1,2.8,.3,'lin']}},
+ {word:'Example 3',right:'a 2 m rope stretches 60 mm',cam:[at(XF),2], p:{f1:[1,2.6,1.6,'lin']}},
+ {word:'Match the units',right:'2 m = 2000 mm',cam:[at(XF),1], p:{f2:[1,1,.4,'lin']}},
+ {word:'Find the strain',right:'60 ÷ 2000 = 0.03 = 3%',c:TEAL,cam:[at(XF),1], p:{f3:[1,2.8,.3,'lin']}},
+ {word:'Which one breaks first?',right:'both will be stretched to 6%',cam:[at(XG),2], p:{mat:[1,1.8,1.6,'lin']}},
+ {word:'Every material has a limit',right:'the most strain it can take',cam:[at(XG),1], p:{lim:[1,1.6,.3,'lin']}},
+ {word:'Past its limit, it breaks',right:'PLA snaps at about 4%',c:TEAL,cam:[at(XG),1], p:{brk:[1,5,.6,'lin']}},
+ {word:'sum',cam:[at(XH),2], p:{sum:[1,5.5,1.7,'lin']}}
+];
+steps.reduce((a,s)=>s.end={...a,...Object.fromEntries(Object.entries(s.p).map(([k,v])=>[k,v[0]]))},base);
+
+const val={...base}, tw={};
+const cam={...at(XA)}; let camTw=null;
+let step=0, word=steps[0], prevWord=null, wordT=-9;
+let clock=0;                                         // seconds, real time
+function go(i,replay){
+  if(i<0||i>=steps.length) return;
+  const fwd=i>step||replay;
+  if(replay){ Object.assign(val,i?steps[i-1].end:base); for(const k in tw) delete tw[k]; if(i) Object.assign(cam,steps[i].cam[0]); camTw=null; }
+  else if(fwd){ for(const k in tw){val[k]=tw[k].to;delete tw[k];} }
+  const S=steps[i];
+  for(const k in base){
+    const spec=fwd&&S.p[k], to=S.end[k];
+    if(!spec&&val[k]===to){ delete tw[k]; continue; }
+    tw[k]={from:val[k],to,t0:clock+(spec?spec[2]||0:0),d:spec?spec[1]:(fwd?.5:.9),e:E[spec&&spec[3]||'io']};
+  }
+  camTw={a:{...cam},b:S.cam[0],t0:clock,d:fwd?S.cam[1]:1.3};
+  prevWord=replay?null:word; word=S; wordT=clock+(fwd?.35:.1); step=i;
+}
+function tick(){
+  for(const k in tw){ const t=tw[k]; if(clock<t.t0) continue;
+    if(!t.go){t.go=1;t.from=val[k];}
+    const u=clamp((clock-t.t0)/t.d); val[k]=lerp(t.from,t.to,t.e(u)); if(u>=1){val[k]=t.to;delete tw[k];} }
+  if(camTw){ const {a,b,t0,d}=camTw,u=clamp((clock-t0)/d),e=E.io(u);
+    cam.s=a.s*Math.pow(b.s/a.s,e);cam.x=lerp(a.x,b.x,e);cam.y=lerp(a.y,b.y,e); if(u>=1)camTw=null; }
+}
+
+/* =============== DRAWING =============== */
+const line=(pts,w,c,cap='butt')=>{g.lineWidth=w;g.strokeStyle=c;g.lineCap=cap;g.lineJoin='miter';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();};
+const poly=(pts,c)=>{g.fillStyle=c;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();};
+const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+const FONT=s=>`700 ${s}px Helvetica,"Helvetica Neue",Arial,sans-serif`;
+function text(s,x,y,size,c,al='left',b='alphabetic'){g.font=FONT(size);g.letterSpacing='0px';g.fillStyle=c;g.textAlign=al;g.textBaseline=b;g.fillText(s,x,y);}
+const alpha=(a,f)=>{if(a<=0)return;const o=g.globalAlpha;g.globalAlpha=o*Math.min(1,a);f();g.globalAlpha=o;};
+/* arrow from (x,y). ang: 0 up, PI/2 right, PI down. edge adds a white outline */
+function arrow(x,y,ang,len,w,c,edge=0){ if(len<w*.08)return;const h=Math.min(w*1.9,len*.6),hw=Math.min(w*1.2,h*.72);
+  g.save();g.translate(x,y);g.rotate(ang);const p=[[-w/2,0],[-w/2,-len+h],[-hw,-len+h],[0,-len],[hw,-len+h],[w/2,-len+h],[w/2,0]];
+  if(edge){g.lineWidth=edge*2;g.strokeStyle='#fff';g.lineJoin='miter';g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.stroke();}
+  poly(p,c);g.restore(); }
+/* dimension line with an arrowhead at each end, growing out from its middle */
+function dim(ax,ay,bx,by,k=1,c=AX){ if(k<=0)return;const mx=(ax+bx)/2,my=(ay+by)/2;ax=lerp(mx,ax,k);ay=lerp(my,ay,k);bx=lerp(mx,bx,k);by=lerp(my,by,k);const a=Math.atan2(by-ay,bx-ax),L=Math.hypot(bx-ax,by-ay),z=Math.min(20,L*.4);
+  line([[ax+Math.cos(a)*z*.7,ay+Math.sin(a)*z*.7],[bx-Math.cos(a)*z*.7,by-Math.sin(a)*z*.7]],4.5,c);
+  for(const [x,y,t] of[[bx,by,a],[ax,ay,a+Math.PI]]){g.save();g.translate(x,y);g.rotate(t);poly([[0,0],[-z,-z*.42],[-z,z*.42]],c);g.restore();} }
+/* a solid box seen from the front, right and above. (x,y) is its top front left corner */
+function box(x,y,w,h,dx,dy,f=BRICK,s=SOFT,t=FAINT){ poly([[x,y],[x+w,y],[x+w+dx,y+dy],[x+dx,y+dy]],t);poly([[x+w,y],[x+w+dx,y+dy],[x+w+dx,y+dy+h],[x+w,y+h]],s);rect(x,y,w,h,f); }
+
+/* =============== A STRIP HELD AT ONE END ===============
+   (x,y) is the top left corner before it is pulled, w its original length on screen, e its strain, full the strain that gives the strongest teal. */
+const PALE=[169,173,201], STRONG=[0,150,139], DP=26;
+const tint=k=>`rgb(${PALE.map((v,i)=>Math.round(v+(STRONG[i]-v)*clamp(k))).join()})`;
+const wall=(x,cy,h=108)=>rect(x-54,cy-h,54,2*h,NAVY);
+function piece(x,cy,w,h,c,n){const y=cy-h/2;poly([[x,y],[x+w,y],[x+w+DP,y-DP],[x+DP,y-DP]],FAINT);poly([[x+w,y],[x+w+DP,y-DP],[x+w+DP,y+h-DP],[x+w,y+h]],SOFT);rect(x,y,w,h,c);for(let i=1;i<n;i++)line([[x+w*i/n,y],[x+w*i/n,y+h]],4,'#fff');}
+function rope(x,cy,w,h){const y=cy-h/2;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();rect(x,y,w,h,SOFT);const n=46,p=w/n;for(let i=-2;i<n+1;i++){const a=x+i*p;poly([[a,y+h],[a+p*.62,y+h],[a+p*1.62,y],[a+p,y]],BRICK);}g.restore();}
+const mark=(x,y0,y1)=>{g.save();g.setLineDash([11,8]);line([[x,y0],[x,y1]],4,NAVY);g.restore();};
+/* the stretch laid against the original length. k 0 to .3 shows the bar, .3 to 1 moves the block into place */
+function against(x,w,dw,sx,sy,by,k,parts,bh=54){ if(k<=0)return;
+  alpha(seg(k,0,.3),()=>rect(x,by,w,bh,FAINT));const q=E.io(seg(k,.25,1));alpha(seg(k,0,.2),()=>rect(lerp(sx,x,q),lerp(sy-bh/2,by,q),dw,bh,TEAL));
+  alpha(seg(k,0,.3),()=>{for(let i=1;i<parts;i++)line([[x+w*i/parts,by],[x+w*i/parts,by+bh]],3,'#fff');g.lineWidth=4;g.strokeStyle=NAVY;g.strokeRect(x,by,w,bh);}); }
+
+/* =============== ONE STRIP ===============
+   100 mm long, stretched by 20 mm. */
+function single(){
+  const i=E.out(seg(val.intro,.5,1.4));if(i<=0)return;const x=XA-560,cy=420,w=900,p=val.pull,e=.2*E.io(seg(p,.2,1)),now=w*(1+e),h=140/Math.sqrt(1+e);
+  alpha(i*2,()=>{g.save();g.translate(0,(1-i)*90);piece(x,cy,now,h,tint(e/.5),10);wall(x,cy,140);g.restore();});
+  arrow(x+now+DP+16,cy-DP/2,Math.PI/2,150*E.back(seg(p,0,.35)),36,NAVY);
+  alpha(seg(p,.3,.5),()=>mark(x+w,cy-150,cy+(val.len>0?190:112)));
+  const d=val.dl;if(d>0){alpha(d*2,()=>line([[x+now,cy-146],[x+now,cy-h/2-DP]],4,TEAL));dim(x+w,cy-136,x+now,cy-136,d,TEAL);alpha(seg(d,.4,.8),()=>text('ΔL = 20 mm',x+w+w*.1,cy-168,64,TEAL,'center'));}
+  const l=val.len;if(l>0){dim(x,cy+150,x+w,cy+150,l,NAVY);alpha(seg(l,.4,.8),()=>text('L = 100 mm',x+w/2,cy+226,64,NAVY,'center'));}
+}
+
+/* =============== TWO STRIPS ===============
+   50 mm and 250 mm, both stretched by 25 mm. */
+function pair(){
+  if(val.two<=0)return;const S=4.64,X0=XB-790,A=[[50,148,'one half',2],[250,508,'one tenth',10]];
+  A.forEach(([L,y,say,parts],n)=>{const k=E.out(seg(val.two,n*.25,.75+n*.25)),st=E.io(seg(val.both,.2,1)),e=25/L*st,w=L*S,now=w*(1+e),h=104/Math.sqrt(1+e),cy=y+52,X1=X0+now,ty=y-58;
+    alpha(k*2,()=>{g.save();g.translate(0,(1-k)*60);piece(X0,cy,now,h,tint(e/.5),L/10);wall(X0,cy,104);dim(X0,ty,X0+w,ty,1,NAVY);text(L+' mm',X0+w/2,ty-26,50,NAVY,'center');g.restore();});
+    arrow(X1+DP+12,cy-DP/2,Math.PI/2,104*E.back(seg(val.both,0,.3)),26,NAVY);
+    if(st>.01){alpha(st*5,()=>{mark(X0+w,ty-14,cy+64);line([[X1,ty-9],[X1,cy-h/2-DP]],4,TEAL);});dim(X0+w,ty,X1,ty,1,TEAL);}
+    alpha(seg(val.both,.7,.95),()=>text('+25 mm',X0+w+12,ty-26,50,TEAL));
+    against(X0,w,25*S,X0+w,cy,y+156,val.cmp,parts);
+    alpha(seg(val.ans,n*.5,.35+n*.5),()=>text(say,X0+w+34,y+202,56,TEAL));});
+}
+
+/* =============== THE FORMULA =============== */
+const FX=[-640,-350,0,350,620];
+function symbols(X,y,k){
+  [['ε',TEAL,'strain'],['=',NAVY,''],['ΔL',TEAL,'change in length'],['÷',NAVY,''],['L',NAVY,'original length']].forEach(([s,c,n],i)=>{const e=E.back(seg(k,i*.1,i*.1+.25)),a=seg(k,i*.1,i*.1+.12);
+    alpha(a,()=>{g.save();g.translate(X+FX[i],y+(1-e)*60);text(s,0,0,240,c,'center');g.restore();});if(n)alpha(seg(k,.55+i*.05,.75+i*.05),()=>text(n,X+FX[i],y+112,54,c,'center'));});}
+function formula(){
+  symbols(XC,360,val.eq);const u=val.units,p=val.pct;
+  if(u>0){for(const [i,a] of[[2,0],[4,.12]]){const x=XC+FX[i];alpha(seg(u,a,a+.2),()=>text('mm',x,556,60,AX,'center'));const q=E.io(seg(u,.42+a,.62+a));if(q>0)line([[x-62,566],[x-62+124*q,566-56*q]],7,NAVY);}
+    alpha(seg(u,.78,1),()=>text('no units',XC+FX[0],556,54,TEAL,'center'));}
+  if(p>0){alpha(seg(p,0,.25),()=>text('0.05',XC-330,744,120,NAVY,'center'));alpha(seg(p,.3,.5),()=>text('× 100',XC,744,120,NAVY,'center'));alpha(seg(p,.6,.85),()=>text('= 5%',XC+350,744,120,TEAL,'center'));}
+}
+
+/* =============== WORKED EXAMPLES ===============
+   o: L and d in mm, S pixels per mm, now shows the new length, isRope draws a rope.
+   a the pull, b the change (or the unit swap), c the strain, z the percentage */
+function example(X,o,a,b,c,z){
+  if(a<=0)return;const w=o.L*o.S,x=X-w/2-30,cy=310,k=E.out(seg(a,0,.3)),st=E.io(seg(a,.42,.85)),e=o.d/o.L*st,now=w*(1+e),h=(o.isRope?56:124)/Math.sqrt(1+e),X1=x+now,ty=170;
+  alpha(k*2,()=>{g.save();g.translate(0,(1-k)*80);if(o.isRope){rope(x,cy,now,h);}else piece(x,cy,now,h,tint(e/.25),o.n);wall(x,cy,112);
+    dim(x,ty,x+w,ty,1,NAVY);const sw=o.isRope?b:0;alpha(1-seg(sw,0,.45),()=>text(o.name,x+w/2,ty-26,58,NAVY,'center'));alpha(seg(sw,.45,.9),()=>text('2000 mm',x+w/2,ty-26,58,NAVY,'center'));g.restore();});
+  const dp=o.isRope?0:DP;arrow(X1+dp+14,cy-dp/2,Math.PI/2,120*E.back(seg(a,.35,.55)),30,NAVY);
+  if(st>.02)alpha(st*3,()=>mark(x+w,ty-14,cy+82));
+  const dk=o.now?seg(b,0,.6):st;if(dk>0){alpha(dk*3,()=>line([[X1,ty-10],[X1,cy-h/2-dp]],4,TEAL));dim(x+w,ty,X1,ty,1,TEAL);alpha(o.now?seg(b,.4,1):seg(a,.75,.95),()=>text(o.d+' mm',x+w+10,ty-26,58,TEAL));}
+  if(o.now)alpha(seg(a,.8,1)*(1-seg(c,0,.12)),()=>{dim(x,cy+122,X1,cy+122,1,AX);text(o.L+o.d+' mm now',(x+X1)/2,cy+196,58,AX,'center');line([[X1,cy+h/2+8],[X1,cy+134]],4,AX);});
+  against(x,w,o.d*o.S,x+w,cy,470,seg(c,o.now?.08:0,.6),1,64);
+  /* the answer: a decimal, then a percentage */
+  const s1=String(o.d/o.L),s2=' = '+100*o.d/o.L+'%';g.font=FONT(130);g.letterSpacing='0px';const w1=g.measureText(s1).width,w2=g.measureText(s2).width,m=E.io(seg(z,0,.5)),lx=x+w/2-lerp(w1,w1+w2,m)/2;
+  alpha(seg(c,.55,.72),()=>text(s1,lx,720,130,z>0?NAVY:TEAL));alpha(seg(z,.4,.9),()=>text(s2,lx+w1,720,130,TEAL));
+}
+
+/* =============== WHICH ONE BREAKS FIRST? ===============
+   Two 100 mm strips stretched to 6%. PLA breaks at about 4%. */
+const JAG=Array.from({length:8},(_,i)=>(i%2?1:-1)*(4+rnd()*9));
+const bits=Array.from({length:18},()=>({x:rnd()-.5,y:rnd(),vx:(rnd()-.5)*460,vy:-240+rnd()*280,r:4+rnd()*7,a:rnd()*6,w:-10+rnd()*20}));
+const MAX=.06, SNAPS=.04/.06*.8;                       // SNAPS is when PLA reaches its limit
+function compare(){
+  const s=val.mat;if(s<=0)return;const S=8,w=800,x=XG-580,b=val.brk,e=MAX*seg(b,0,.8),q=(b-SNAPS)*5;  // q is seconds since the snap
+  [['PLA',148],['Milk bottle plastic',508]].forEach(([name,y],n)=>{const k=E.out(seg(s,n*.25,.5+n*.25)),cy=y+50,broke=n===0&&q>0,h=100,now=w*(1+e);
+    alpha(k*2,()=>{g.save();g.translate(0,(1-k)*70);text(name,x,y-52,58,NAVY);
+      if(!broke)piece(x,cy,now,h,tint(e/.06),10);
+      else{const l=w*1.04,half=l*.52,rec=16*(1-Math.exp(-q*9)),off=w*(e-.04)+34*E.out(seg(q,0,.3)),t0=tint(.04/.06*(1-seg(q,0,.35)));
+        for(const sd of[-1,1]){g.save();g.translate(sd<0?-rec*0:off,0);g.beginPath();const X=x+half;if(sd<0){g.moveTo(x-5,y-60);JAG.forEach((j,i)=>g.lineTo(X+j,y-DP+i*(h+DP)/7));g.lineTo(x-5,y+h+20);}else{g.moveTo(x+l+80,y-60);JAG.forEach((j,i)=>g.lineTo(X+j,y-DP+i*(h+DP)/7));g.lineTo(x+l+80,y+h+20);}g.closePath();g.clip();piece(x,cy,l,h,t0,10);g.restore();}}
+      wall(x,cy,92);
+      /* strain scale, 0 to 8% */
+      const my=y+146,mw=w,px=v=>x+mw*v/.08,lev=broke?.04:e;rect(x,my,mw,34,FAINT);rect(x,my,px(lev)-x,34,TEAL);for(let i=0;i<=4;i++){line([[px(i*.02),my+34],[px(i*.02),my+48]],4,AX);text(i*2+'%',px(i*.02),my+86,38,AX,'center');}
+      g.restore();});
+    const end=broke?x+w*1.04+w*(e-.04)+34*E.out(seg(q,0,.3)):x+now;arrow(end+DP+14,cy-DP/2,Math.PI/2,110*E.back(seg(s,.7,1))*(1+.35*seg(b,0,.5)*(broke?1-seg(q,0,.2):1)),28,NAVY);
+    const l=seg(val.lim,n*.45,.5+n*.45),my=y+146,mx=x+w/2;
+    if(n===0){if(l>0)line([[mx,lerp(my+17,my-14,l)],[mx,lerp(my+17,my+48,l)]],9,NAVY);alpha(l,()=>text(broke?'snapped':'limit: about 4%',x+w+34,my+33,52,broke?TEAL:NAVY));}
+    else alpha(l,()=>text('limit: over 100%',x+w+34,my+33,52,NAVY));
+    if(broke&&q<1.5)for(let i=0;i<18;i++){const c=bits[i];alpha(1-seg(q,.8,1.4),()=>{g.save();g.translate(x+w*.54+c.x*26+c.vx*q*.7,Math.min(850,y+c.y*h+c.vy*q+800*q*q));g.rotate(c.a+c.w*Math.min(q,.9));poly([[-c.r,-c.r*.5],[c.r,-c.r*.2],[c.r*.2,c.r*.8]],SOFT);g.restore();});}
+  });
+}
+
+/* =============== RECAP =============== */
+function recap(){ if(val.sum>0)symbols(XH,460,seg(val.sum,0,.42)); }
+
+/* =============== WORDS =============== */
+function words(S,off){
+  if(!S||!S.word||S.word==='sum')return;
+  g.textBaseline='alphabetic';g.textAlign='left';g.font=FONT(92);g.letterSpacing='-1.5px';g.fillStyle=S.c||NAVY;g.fillText(S.word,100,980+off);
+  if(S.right){const w=g.measureText(S.word).width;let z=60;g.letterSpacing='-.6px';g.font=FONT(z);const m=g.measureText(S.right).width,room=1720-w-60;if(m>room)z=Math.floor(z*room/m);g.font=FONT(z);g.fillStyle=S.rc||S.c||NAVY;g.textAlign='right';g.fillText(S.right,1820,980+off);g.textAlign='left';}
+}
+function band(){
+  g.save();g.beginPath();g.rect(XL,GROUND+34,XR-XL,130);g.clip();
+  const a=clamp((clock-wordT+.3)/.45),b=clamp((clock-wordT)/.75);
+  if(prevWord&&a<1)words(prevWord,-130*E.in(a));
+  if(b>0)words(word,130*(1-E.expo(b)));
+  if(val.sum>0){const it=[['Strain has no units',NAVY,.4],['Match your units first',NAVY,.6],['Past its limit, it breaks',TEAL,.8]],f=()=>{g.font=FONT(48);g.letterSpacing='-.5px';};f();const ws=it.map(s=>g.measureText(s[0]).width),gp=(1720-ws.reduce((p,c)=>p+c,0))/2;let x=100;
+    it.forEach((s,i)=>{const u=seg(val.sum,s[2],s[2]+.12);f();g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle=s[1];if(u>0)g.fillText(s[0],x,976+110*(1-E.expo(u)));x+=ws[i]+gp;});}
+  g.restore();
+}
+
+/* =============== FRAME =============== */
+let Wd=0,Hh=0,K=1,OX=0,OY=0,dpr=1,XL=0,XR=1920;
+function size(){ dpr=Math.min(devicePixelRatio||1,3200/innerWidth,2);dpr=Math.max(dpr,1);Wd=innerWidth;Hh=innerHeight;cv.width=Math.round(Wd*dpr);cv.height=Math.round(Hh*dpr);
+  K=Math.min(Wd/1920,Hh/1080);OX=(Wd-1920*K)/2;OY=(Hh-1080*K)/2;XL=-OX/K;XR=1920+OX/K; }
+addEventListener('resize',size);size();
+function draw(){
+  const t=clock;
+  g.setTransform(dpr,0,0,dpr,0,0);g.globalAlpha=1;g.fillStyle='#fff';g.fillRect(0,0,Wd,Hh);
+  g.setTransform(K*dpr,0,0,K*dpr,OX*dpr,OY*dpr);
+  const top=-OY/K;
+  g.save();g.beginPath();g.rect(XL,top,XR-XL,GROUND-top);g.clip();
+  const q=(val.brk-SNAPS)*5,sh=q>0&&q<1?9*Math.exp(-q*8):0;
+  g.translate(960+Math.sin(t*83)*sh,430+Math.cos(t*71)*sh);g.scale(cam.s,cam.s);g.translate(-cam.x,-cam.y);
+  const near=x=>Math.abs(x-cam.x)<(XR-XL)/2/cam.s+960;
+  if(near(XA))single();
+  if(near(XB))pair();
+  if(near(XC))formula();
+  if(near(XD))example(XD,{L:200,d:8,S:6,n:10,name:'200 mm'},val.d1,0,val.d2,val.d3);
+  if(near(XE))example(XE,{L:150,d:9,S:8,n:10,name:'150 mm',now:1},val.e1,val.e2,seg(val.e3,0,.68),seg(val.e3,.7,1));
+  if(near(XF))example(XF,{L:2000,d:60,S:.62,name:'2 m',isRope:1},val.f1,val.f2,seg(val.f3,0,.68),seg(val.f3,.7,1));
+  if(near(XG))compare();
+  if(near(XH))recap();
+  g.restore();
+  const gl=E.io(seg(val.intro,0,.8));if(gl>0)rect(XL,GROUND,(XR-XL)*gl,5,NAVY);
+  band();
+}
+let last=performance.now(), held=false;              // held lets a tool step the clock by hand
+function frame(now){
+  if(!held){clock+=Math.min(.1,(now-last)/1000);last=now;tick();draw();}
+  requestAnimationFrame(frame);
+}
+
+/* =============== CONTROLS =============== */
+const next=()=>go(step+1),back=()=>go(step-1),replay=()=>go(step,true);
+const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+let idleT;const idle=()=>document.body.classList.add('idle');
+const wake=()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(idle,2200);};
+addEventListener('pointermove',wake);
+/* tap or click: left quarter goes back, anywhere else goes on. Swipe left for next, right for back, down to replay. */
+let press=null;
+addEventListener('pointerdown',e=>{ if(e.button>0) return; press=press||!e.isPrimary?null:{id:e.pointerId,x:e.clientX,y:e.clientY}; });
+addEventListener('pointercancel',()=>{press=null;});
+addEventListener('pointerup',e=>{
+  if(!press||e.pointerId!==press.id) return;
+  const dx=e.clientX-press.x, dy=e.clientY-press.y, ax=Math.abs(dx), ay=Math.abs(dy); press=null;
+  if(ax<30&&ay<30) e.clientX<innerWidth*.25?back():next();
+  else if(ax>ay) dx<0?next():back();
+  else if(dy>80) replay();
+});
+for(const n of ['touchstart','touchmove','gesturestart']) document.addEventListener(n,e=>e.preventDefault(),{passive:false});
+addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey) return;
+  const k=e.key,m={ArrowRight:next,PageDown:next,' ':next,ArrowLeft:back,PageUp:back,r:replay,R:replay,f:full,F:full,Home:()=>go(0,true)}[k];
+  if(m){e.preventDefault();clearTimeout(idleT);idle();m();}
+});
+go(0,true);
+requestAnimationFrame(n=>{last=n;requestAnimationFrame(frame);});
+</script>
+</body>
+</html>

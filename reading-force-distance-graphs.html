@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading force-distance graphs</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+html,body{height:100%;overflow:hidden;background:#fff}
+body{font-family:Helvetica,"Helvetica Neue",Arial,sans-serif;color:#1b1f45;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.idle{cursor:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Animation on reading force-distance graphs. A strip is pulled until it breaks while its graph is drawn. The highest force is strength, the area is toughness and the stretch before breaking is ductility. Pairs of graphs and three curves on one graph are then compared."></canvas>
+<script>
+'use strict';
+/* Colour carries meaning: navy is strength, pink is toughness, teal is ductility. Axes stay grey. */
+const NAVY='#1b1f45', PINK='#ea008a', DEEP='#d1007b', TEAL='#00857c', AX='#6b6f87', MID='#4d5285', SOFT='#7b80ad', BRICK='#a9adc9', FAINT='#dfe1ec', FILL='#f9bfe0';
+const cv=document.getElementById('c'), g=cv.getContext('2d');
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, seg=(t,a,b)=>clamp((t-a)/(b-a));
+const E={
+  lin:t=>t, io:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, out:t=>1-Math.pow(1-t,3), in:t=>t*t*t,
+  expo:t=>t>=1?1:1-Math.pow(2,-10*t), sine:t=>.5-.5*Math.cos(Math.PI*t),
+  back:t=>{const c=1.5;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);}
+};
+
+/* =============== CURVES ===============
+   Each point is [distance, force, slope] on a 10 x 10 scale. Idealised shapes, not data for a real material. */
+const herm=(x,a,b)=>{const h=b[0]-a[0],t=(x-a[0])/h,t2=t*t,t3=t2*t;return (2*t3-3*t2+1)*a[1]+(t3-2*t2+t)*h*a[2]+(3*t2-2*t3)*b[1]+(t3-t2)*h*b[2];};
+function curve(k,peak){const end=k[k.length-1][0],raw=x=>{if(x<=0)return 0;for(let i=1;i<k.length;i++)if(x<=k[i][0])return herm(x,k[i-1],k[i]);return k[k.length-1][1];};
+  /* average over a small window, closing to nothing at each end, so there are no visible joins */
+  const N=600,tb=[];for(let i=0;i<=N;i++){const x=end*i/N,w=Math.min(.55,end*.16,x,end-x);let a=0,b=0;for(let j=-12;j<=12;j++){const q=1-Math.abs(j)/13;a+=q*raw(x+w*j/12);b+=q;}tb.push(a/b);}
+  const sc=peak?peak/Math.max(...tb):1,f=x=>{const u=clamp(x/end)*N,i=Math.min(N-1,Math.floor(u));return sc*lerp(tb[i],tb[i+1],u-i);};
+  let pk=0,at=0,area=0;for(let i=0;i<=600;i++){const x=end*i/600,y=f(x);if(y>pk){pk=y;at=x;}area+=y*end/600;}return {f,end,pk,at,area};}
+const ONE=curve([[0,0,5.4],[1.7,5.5,1.75],[5.2,8,0],[8,7.1,-.7]]);
+const P1A=curve([[0,0,4.2],[1.1,3.3,1],[2.8,4,0],[8.8,4.4,.1]]), P1B=curve([[0,0,6.4],[1.3,7,3.4],[2.2,9,1]]);
+const P2A=curve([[0,0,6],[1.4,5.2,1.6],[3.2,6.5,0],[8.4,6,-.15]],6.5), P2B=curve([[0,0,6.2],[1.2,5.3,1.9],[2.3,6.5,0]],6.5);
+const QA=curve([[0,0,8.6],[.9,7,4],[1.5,8.8,1.6]]), QB=curve([[0,0,6],[1.4,5.1,1.7],[3.7,6.6,0],[6.4,6.1,-.3]]), QC=curve([[0,0,3],[1.1,2.2,.6],[2.8,2.6,0],[9.4,3,.06]]);
+
+/* =============== STATIONS =============== */
+const GROUND=860, X0=960, X1=3360, X2=5760, X3=8160, X4=10560;
+const at=(x,s=1)=>({s,x,y:GROUND-430/s});
+
+/* =============== STEPS ===============
+   Each step lists what changes: [value, duration, delay, easing]. Steps also run backwards. */
+const base={intro:0,force:0,dist:0,run:0,st:0,to:0,du:0, d1:0,s1:0,t1:0,u1:0, d2:0,s2:0,t2:0, d3:0,s3:0,t3:0,u3:0, sum:0};
+const steps=[
+ {word:'',cam:[at(X0),1.2], p:{intro:[2.4,2.4,.1,'lin']}},
+ {word:'Force',right:'how hard you pull',cam:[at(X0),1], p:{force:[1,1.4,.2,'lin']}},
+ {word:'Distance',right:'how far it stretches',cam:[at(X0),1], p:{dist:[1,1.4,.2,'lin']}},
+ {word:'Pull until it breaks',cam:[at(X0),1], p:{run:[9,9,.5,'lin']}},
+ {word:'Strength',right:'the highest force',c:NAVY,cam:[at(X0),1], p:{st:[1,1.8,.3,'lin']}},
+ {word:'Toughness',right:'the total energy (area)',c:PINK,cam:[at(X0),1], p:{to:[1,2.8,.3,'lin']}},
+ {word:'Ductility',right:'the stretch before it breaks',c:TEAL,cam:[at(X0),1], p:{du:[1,1.8,.3,'lin']}},
+ {word:'Which is stronger?',cam:[at(X1),2], p:{d1:[1,3.4,1.7,'lin']}},
+ {word:'B is stronger',right:'higher peak',c:NAVY,cam:[at(X1),1], p:{s1:[1,2.2,.3,'lin']}},
+ {word:'Which is tougher?',cam:[at(X1),1], p:{s1:[0,.6,0]}},
+ {word:'A is tougher',right:'bigger area',c:PINK,cam:[at(X1),1], p:{t1:[1,3,.3,'lin']}},
+ {word:'A is more ductile',right:'stretches further',c:TEAL,cam:[at(X1),1], p:{u1:[1,2.2,.3,'lin']}},
+ {word:'What about these two?',cam:[at(X2),2], p:{d2:[1,3.4,1.7,'lin']}},
+ {word:'Equally strong',right:'same peak',c:NAVY,cam:[at(X2),1], p:{s2:[1,2.2,.3,'lin']}},
+ {word:'A is tougher',right:'bigger area',c:PINK,cam:[at(X2),1], p:{t2:[1,3,.3,'lin']}},
+ {word:'Three materials, one graph',cam:[at(X3),2], p:{d3:[1,4.6,1.7,'lin']}},
+ {word:'A is the strongest',right:'highest peak',c:NAVY,cam:[at(X3),1], p:{s3:[1,1.8,.3,'lin']}},
+ {word:'B is the toughest',right:'biggest area',c:PINK,cam:[at(X3),1], p:{s3:[0,.5,0],t3:[1,2.6,.5,'lin']}},
+ {word:'C is the most ductile',right:'stretches furthest',c:TEAL,cam:[at(X3),1], p:{t3:[0,.5,0],u3:[1,1.8,.5,'lin']}},
+ {word:'sum',cam:[at(X4),2], p:{sum:[1,5.5,1.7,'lin']}}
+];
+steps.reduce((a,s)=>s.end={...a,...Object.fromEntries(Object.entries(s.p).map(([k,v])=>[k,v[0]]))},base);
+
+const val={...base}, tw={};
+const cam={...at(X0)}; let camTw=null;
+let step=0, word=steps[0], prevWord=null, wordT=-9;
+let clock=0;                                         // seconds, real time
+function go(i,replay){
+  if(i<0||i>=steps.length) return;
+  const fwd=i>step||replay;
+  if(replay){ Object.assign(val,i?steps[i-1].end:base); for(const k in tw) delete tw[k]; if(i) Object.assign(cam,steps[i].cam[0]); camTw=null; }
+  else if(fwd){ for(const k in tw){val[k]=tw[k].to;delete tw[k];} }
+  const S=steps[i];
+  for(const k in base){
+    const spec=fwd&&S.p[k], to=S.end[k];
+    if(!spec&&val[k]===to){ delete tw[k]; continue; }
+    tw[k]={from:val[k],to,t0:clock+(spec?spec[2]||0:0),d:spec?spec[1]:(fwd?.5:.9),e:E[spec&&spec[3]||'io']};
+  }
+  camTw={a:{...cam},b:S.cam[0],t0:clock,d:fwd?S.cam[1]:1.3};
+  prevWord=replay?null:word; word=S; wordT=clock+(fwd?.35:.1); step=i;
+}
+function tick(){
+  for(const k in tw){ const t=tw[k]; if(clock<t.t0) continue;
+    if(!t.go){t.go=1;t.from=val[k];}
+    const u=clamp((clock-t.t0)/t.d); val[k]=lerp(t.from,t.to,t.e(u)); if(u>=1){val[k]=t.to;delete tw[k];} }
+  if(camTw){ const {a,b,t0,d}=camTw,u=clamp((clock-t0)/d),e=E.io(u);
+    cam.s=a.s*Math.pow(b.s/a.s,e);cam.x=lerp(a.x,b.x,e);cam.y=lerp(a.y,b.y,e); if(u>=1)camTw=null; }
+}
+
+/* =============== DRAWING =============== */
+const line=(pts,w,c,cap='butt')=>{g.lineWidth=w;g.strokeStyle=c;g.lineCap=cap;g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();};
+const poly=(pts,c)=>{g.fillStyle=c;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();};
+const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+const FONT=s=>`700 ${s}px Helvetica,"Helvetica Neue",Arial,sans-serif`;
+function text(s,x,y,size,c,al='left',base='alphabetic'){g.font=FONT(size);g.letterSpacing='0px';g.fillStyle=c;g.textAlign=al;g.textBaseline=base;g.fillText(s,x,y);}
+const alpha=(a,f)=>{if(a<=0)return;const o=g.globalAlpha;g.globalAlpha=o*Math.min(1,a);f();g.globalAlpha=o;};
+const head=(x,y,a,z,c)=>{g.save();g.translate(x,y);g.rotate(a);poly([[0,0],[-z*.6,z],[z*.6,z]],c);g.restore();};
+const dash=(a,b,c,k=1,w=3.5)=>{if(k<=0)return;g.setLineDash([12,10]);line([a,[lerp(a[0],b[0],k),lerp(a[1],b[1],k)]],w,c);g.setLineDash([]);};
+const cross=(x,y,k,c)=>{const r=14*k;if(k<=0)return;line([[x-r,y-r],[x+r,y+r]],8,c);line([[x-r,y+r],[x+r,y-r]],8,c);};
+/* a two-headed measuring arrow that grows from a to b */
+function measure(ax,ay,bx,by,c,k){ if(k<=.02)return;const x=lerp(ax,bx,k),y=lerp(ay,by,k),L=Math.hypot(x-ax,y-ay),z=Math.min(32,L*.45),a=Math.atan2(y-ay,x-ax)+Math.PI/2,ux=(x-ax)/(L||1),uy=(y-ay)/(L||1);
+  line([[ax+ux*z*.9,ay+uy*z*.9],[x-ux*z*.9,y-uy*z*.9]],10,c);head(x,y,a,z,c);head(ax,ay,a+Math.PI,z,c); }
+
+/* one graph. x,y is the origin, w and h the size of the 10 x 10 scale */
+const px=(G,d)=>G.x+d/10*G.w, py=(G,f)=>G.y-f/10*G.h;
+function axes(G,k){ const a=E.io(k);if(a<=0)return;rect(G.x-7,G.y-(G.h+14)*a,7,(G.h+14)*a+7,AX);rect(G.x-7,G.y,(G.w+24)*a+7,7,AX);head(G.x-3.5,G.y-(G.h+14)*a-22,0,26,AX);head(G.x+(G.w+24)*a+22,G.y+3.5,Math.PI/2,26,AX); }
+function pts(G,C,a,b){const p=[],n=Math.max(2,Math.ceil(C.end*30*(b-a)));for(let i=0;i<=n;i++){const d=C.end*lerp(a,b,i/n);p.push([px(G,d),py(G,C.f(d))]);}return p;}
+const fill=(G,C,k,c=FILL)=>{if(k<=0)return;poly([[G.x,G.y],...pts(G,C,0,k),[px(G,C.end*k),G.y]],c);};
+const trace=(G,C,k,c=PINK,w=9)=>{if(k<=0)return;line(pts(G,C,0,k),w,c,'round');};
+const ends=(G,C,k,c=AX)=>cross(px(G,C.end),py(G,C.f(C.end)),k,c);
+const badge=(s,x,y,c,k)=>{const z=34*(1+.12*k);rect(x-z,y-z,2*z,2*z,c);text(s,x,y+3,46*(1+.12*k),'#fff','center','middle');};
+
+/* =============== ONE GRAPH, WITH THE STRIP THAT MAKES IT =============== */
+const L=300, W=50, LAM=5, SY=768;
+function strip(x,y,e,c,o){
+  const lt=L+e,cc=lt/2,th=e*LAM/(LAM-1),k=E.sine(seg(e,60,260)),gap=o.gap||0,pin=o.pin||0;
+  const h=s=>{let v=W/2;if(k>0)v*=1-.5*k*.5*(Math.tanh((s-cc+th/2)/15)-Math.tanh((s-cc-th/2)/15));if(pin>0)v*=1-.93*pin*Math.exp(-Math.pow((s-cc)/20,2));return v;};
+  const half=(a,b,off)=>{const S=[],n=Math.max(2,Math.ceil((b-a)/6));for(let i=0;i<=n;i++)S.push(lerp(a,b,i/n));poly([...S.map(s=>[x+s+off,y-h(s)]),...S.map(s=>[x+s+off,y+h(s)]).reverse()],c);};
+  if(gap>0){half(0,cc,0);half(cc,lt,gap);}else half(0,lt,0);
+  const d=e/(LAM-1),m0=L/2-d/2,m1=L/2+d/2;
+  for(let i=1;i<9;i++){const u=L*i/9,s=u<m0?u:u>m1?u+e:m0+(u-m0)*LAM,q=x+s+(s>cc?gap:0),v=h(s)*.99;line([[q,y-v],[q,y+v]],2.6,'#fff');}
+}
+const G0={x:560,y:590,w:1180,h:440}, SNAP=7.6;
+function single(t){
+  const G=G0,C=ONE,i=val.intro,u=lerp(seg(val.run,.2,SNAP),E.sine(seg(val.run,.2,SNAP)),.6),q=val.run-SNAP,e=C.end/10*G.w*u,f=q>0?0:C.f(C.end*u);
+  const gap=q>0?52*E.out(seg(q,0,.25))+4*Math.exp(-q*5)*Math.sin(q*48):0, gx=G.x+e+gap, rig=E.out(seg(i,0,.7));
+  /* strip, lined up so its moving end sits directly under the point being plotted */
+  alpha(rig,()=>{rect(G.x-L-130,SY+58,1690,8,FAINT);rect(G.x-L-130,SY-52,130,110,SOFT);rect(G.x-L-130,SY+48,130,10,MID);
+    strip(G.x-L,SY,e,MID,{gap,pin:E.in(seg(val.run,SNAP-.7,SNAP))});
+    rect(gx,SY-44,88,92,SOFT);rect(gx,SY+48,88,10,MID);
+    const len=f*15;if(len>2){const w=26,h=Math.min(46,len*.6),x=gx+88;poly([[x,SY-w/2],[x+len-h,SY-w/2],[x+len-h,SY-w*1.2],[x+len,SY],[x+len-h,SY+w*1.2],[x+len-h,SY+w/2],[x,SY+w/2]],AX);}});
+  fill(G,C,E.io(seg(val.to,0,.8)));
+  axes(G,seg(i,.7,2.2));
+  /* axis names slide in, and the axis they belong to thickens for a moment */
+  const pf=Math.sin(Math.PI*seg(val.force,0,1)),pd=Math.sin(Math.PI*seg(val.dist,0,1));
+  if(val.force>0){rect(G.x-7-6*pf,G.y-G.h-14,7+6*pf,G.h+21,AX);alpha(seg(val.force,0,.4),()=>text('Force',G.x-7,G.y-G.h-66-12*(1-E.out(seg(val.force,0,.5))),44,AX));}
+  if(val.dist>0){rect(G.x-7,G.y,G.w+31,7+6*pd,AX);alpha(seg(val.dist,0,.4),()=>text('Distance',G.x+G.w+46,G.y+56+12*(1-E.out(seg(val.dist,0,.5))),44,AX,'right'));}
+  if(val.run>0){trace(G,C,u);const x=px(G,C.end*u),y=py(G,C.f(C.end*u));
+    if(q<=0){alpha(.9,()=>dash([x,y+16],[x,SY-46],BRICK,1,3));g.fillStyle='#fff';g.beginPath();g.arc(x,y,17,0,7);g.fill();g.fillStyle=PINK;g.beginPath();g.arc(x,y,13,0,7);g.fill();}
+    const b=seg(q,0,.35);if(b>0){ends(G,C,E.back(b));alpha(seg(q,.25,.6),()=>text('Breaks',x+38,y+13,38,AX));}}
+  /* strength */
+  const s=val.st;if(s>0){const X=px(G,C.at),Y=py(G,C.pk);dash([X,Y],[G.x,Y],NAVY,E.io(seg(s,.45,.9)));measure(X,G.y-4,X,Y+8,NAVY,E.io(seg(s,0,.55)));alpha(seg(s,.5,.8),()=>text('Strength',X+32,G.y-168,54,NAVY));}
+  if(val.to>0)alpha(seg(val.to,.6,.9),()=>text('Toughness',G.x+186,G.y-168,54,DEEP));
+  const d=val.du;if(d>0){const b=px(G,C.end),y=G.y+66,k=E.io(seg(d,0,.65));dash([G.x,G.y+14],[G.x,y+30],TEAL,seg(d,0,.2),3);dash([b,G.y+14],[b,y+30],TEAL,seg(d,.5,.7),3);measure(G.x,y,b,y,TEAL,k);name('Ductility',(G.x+b)/2,y,TEAL,seg(d,.6,.85));}
+}
+function name(s,x,y,c,a){alpha(a,()=>{g.font=FONT(48);const w=g.measureText(s).width;rect(x-w/2-20,y-32,w+40,64,'#fff');text(s,x,y+3,48,c,'center','middle');});}
+
+/* =============== TWO GRAPHS SIDE BY SIDE =============== */
+function pair(X,A,B,v,win){
+  const a={x:X-830,y:690,w:660,h:480},b={x:X+100,y:690,w:660,h:480},S=[[a,A,'A',0],[b,B,'B',1]];
+  for(const [G,C,n,i] of S){
+    fill(G,C,E.io(seg(v.t,.05+i*.1,.75+i*.1)));axes(G,seg(v.d,0,.25));
+    alpha(seg(v.d,.1,.3),()=>{text('Force',G.x-7,G.y-G.h-62,38,AX);text('Distance',G.x+G.w+46,G.y+50,38,AX,'right');});
+    const k=E.sine(seg(v.d,.25+i*.36,.58+i*.36));trace(G,C,k);ends(G,C,E.back(seg(v.d,.58+i*.36,.64+i*.36)));
+    if(v.s>0){const x=px(G,C.at),y=py(G,C.pk);measure(x,G.y-4,x,y+8,NAVY,E.io(seg(v.s,i*.1,.5+i*.1)));}
+    if(v.u>0){const y=G.y+92,e=px(G,C.end);dash([G.x,G.y+12],[G.x,y+28],TEAL,seg(v.u,0,.15),3);dash([e,G.y+62],[e,y+28],TEAL,seg(v.u,.4,.6),3);measure(G.x,y,e,y,TEAL,E.io(seg(v.u,i*.1,.6+i*.1)));}
+  }
+  /* carry each peak across so the two heights can be compared directly */
+  if(v.s>0){const k=E.io(seg(v.s,.5,.9)),l=Math.max(A.pk,B.pk),same=Math.abs(A.pk-B.pk)<.02;for(const [G,C,n] of S)if(!same||n==='A')dash([a.x,py(a,C.pk)],[b.x+b.w,py(a,C.pk)],NAVY,k,C.pk>l-.02?4:2.6);}
+  let now=null;for(const w of win)if(w[1]>.05)now=w;                     // only the property being discussed colours the letter
+  for(const [G,C,n,i] of S){let c=AX,k=0;if(now&&now[1]>.75&&now[0].includes(n)){c=now[2];k=E.back(seg(now[1],.75,1));}alpha(seg(v.d,.1,.3),()=>badge(n,G.x+G.w+6,G.y-G.h-74,c,k));}
+}
+
+/* =============== THREE CURVES ON ONE GRAPH =============== */
+function three(){
+  const G={x:X3-660,y:690,w:1240,h:500},d=val.d3,S=[[QA,'A',NAVY,val.s3,[34,-16]],[QB,'B',PINK,val.t3,[54,-10]],[QC,'C',TEAL,val.u3,[54,-10]]],any=Math.max(val.s3,val.t3,val.u3);
+  fill(G,QB,E.io(seg(val.t3,0,.75)));axes(G,seg(d,0,.2));
+  alpha(seg(d,.1,.25),()=>{text('Force',G.x-7,G.y-G.h-62,42,AX);text('Distance',G.x+G.w+46,G.y+56,42,AX,'right');});
+  S.forEach(([C,n,c,v,o],i)=>{const a=.2+i*.26,on=seg(v,0,.25);alpha(1-.62*seg(any,0,.25)*(1-on),()=>{
+    trace(G,C,E.sine(seg(d,a,a+.22)),on>.5?c:MID,9);ends(G,C,E.back(seg(d,a+.22,a+.26)),on>.5?c:MID);
+    alpha(seg(d,a+.2,a+.26),()=>badge(n,px(G,C.end)+o[0]+22,py(G,C.f(C.end))+o[1]-26,on>.5?c:MID,on));});});
+  if(val.s3>0){const x=px(G,QA.at),y=py(G,QA.pk);dash([x,y],[G.x,y],NAVY,E.io(seg(val.s3,.5,.9)));measure(x,G.y-4,x,y+8,NAVY,E.io(seg(val.s3,.05,.6)));}
+  if(val.u3>0){const y=G.y+100,e=px(G,QC.end);dash([G.x,G.y+12],[G.x,y+28],TEAL,seg(val.u3,0,.2),3);dash([e,G.y+70],[e,y+28],TEAL,seg(val.u3,.5,.7),3);measure(G.x,y,e,y,TEAL,E.io(seg(val.u3,.05,.7)));}
+}
+
+/* =============== RECAP =============== */
+function recap(){
+  const k=val.sum,C=ONE,G={x:X4-590,y:690,w:1180,h:500};if(k<=0){axes(G,1);trace(G,C,1);ends(G,C,1);return;}
+  fill(G,C,E.io(seg(k,.36,.58)));axes(G,1);trace(G,C,1);ends(G,C,1);text('Force',G.x-7,G.y-G.h-62,42,AX);text('Distance',G.x+G.w+46,G.y+56,42,AX,'right');
+  const x=px(G,C.at),y=py(G,C.pk),e=px(G,C.end),yy=G.y+88;
+  dash([x,y],[G.x,y],NAVY,E.io(seg(k,.14,.24)));measure(x,G.y-4,x,y+8,NAVY,E.io(seg(k,.02,.18)));
+  alpha(seg(k,.14,.22),()=>text('Strength',x+32,G.y-196,56,NAVY));alpha(seg(k,.5,.58),()=>text('Toughness',G.x+190,G.y-196,56,DEEP));
+  dash([G.x,G.y+12],[G.x,yy+30],TEAL,seg(k,.7,.75),3);dash([e,G.y+12],[e,yy+30],TEAL,seg(k,.82,.88),3);measure(G.x,yy,e,yy,TEAL,E.io(seg(k,.7,.88)));name('Ductility',(G.x+e)/2,yy,TEAL,seg(k,.86,.94));
+}
+
+/* =============== WORDS =============== */
+function words(S,off){
+  if(!S||!S.word||S.word==='sum')return;
+  g.textBaseline='alphabetic';g.textAlign='left';g.font=FONT(92);g.letterSpacing='-1.5px';g.fillStyle=S.c||NAVY;g.fillText(S.word,100,980+off);
+  if(S.right){g.font=FONT(60);g.letterSpacing='-.6px';g.fillStyle=S.c||NAVY;g.textAlign='right';g.fillText(S.right,1820,980+off);g.textAlign='left';}
+}
+function band(){
+  g.save();g.beginPath();g.rect(XL,GROUND+34,XR-XL,130);g.clip();
+  const a=clamp((clock-wordT+.3)/.45),b=clamp((clock-wordT)/.75);
+  if(prevWord&&a<1)words(prevWord,-130*E.in(a));
+  if(b>0)words(word,130*(1-E.expo(b)));
+  if(val.sum>0){const it=[['Height is strength',NAVY,.1],['Area is toughness',PINK,.44],['Distance is ductility',TEAL,.8]];g.font=FONT(54);g.letterSpacing='-.5px';const ws=it.map(s=>g.measureText(s[0]).width),gp=(1720-ws.reduce((p,c)=>p+c,0))/2;let x=100;
+    it.forEach((s,i)=>{const u=seg(val.sum,s[2],s[2]+.12);g.font=FONT(54);g.letterSpacing='-.5px';g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle=s[1];if(u>0)g.fillText(s[0],x,978+110*(1-E.expo(u)));x+=ws[i]+gp;});}
+  g.restore();
+}
+
+/* =============== FRAME =============== */
+let Wd=0,Hh=0,K=1,OX=0,OY=0,dpr=1,XL=0,XR=1920;
+function size(){ dpr=Math.min(devicePixelRatio||1,3200/innerWidth,2);dpr=Math.max(dpr,1);Wd=innerWidth;Hh=innerHeight;cv.width=Math.round(Wd*dpr);cv.height=Math.round(Hh*dpr);
+  K=Math.min(Wd/1920,Hh/1080);OX=(Wd-1920*K)/2;OY=(Hh-1080*K)/2;XL=-OX/K;XR=1920+OX/K; }
+addEventListener('resize',size);size();
+function draw(){
+  const t=clock;
+  g.setTransform(dpr,0,0,dpr,0,0);g.globalAlpha=1;g.fillStyle='#fff';g.fillRect(0,0,Wd,Hh);
+  g.setTransform(K*dpr,0,0,K*dpr,OX*dpr,OY*dpr);
+  const top=-OY/K;
+  g.save();g.beginPath();g.rect(XL,top,XR-XL,GROUND-top);g.clip();
+  const q=val.run-SNAP,sh=q>0&&q<1?9*Math.exp(-q*8):0;
+  g.translate(960+Math.sin(t*83)*sh,430+Math.cos(t*71)*sh);g.scale(cam.s,cam.s);g.translate(-cam.x,-cam.y);
+  const near=x=>Math.abs(x-cam.x)<(XR-XL)/2/cam.s+960;
+  if(near(X0))single(t);
+  if(near(X1))pair(X1,P1A,P1B,{d:val.d1,s:val.s1,t:val.t1,u:val.u1},[['B',val.s1,NAVY],['A',val.t1,PINK],['A',val.u1,TEAL]]);
+  if(near(X2))pair(X2,P2A,P2B,{d:val.d2,s:val.s2,t:val.t2,u:0},[['AB',val.s2,NAVY],['A',val.t2,PINK]]);
+  if(near(X3))three();
+  if(near(X4))recap();
+  g.restore();
+  const gl=E.io(seg(val.intro,0,.8));if(gl>0)rect(XL,GROUND,(XR-XL)*gl,5,NAVY);
+  band();
+}
+let last=performance.now(), held=false;              // held lets a tool step the clock by hand
+function frame(now){
+  if(!held){clock+=Math.min(.1,(now-last)/1000);last=now;tick();draw();}
+  requestAnimationFrame(frame);
+}
+
+/* =============== CONTROLS =============== */
+const next=()=>go(step+1),back=()=>go(step-1),replay=()=>go(step,true);
+const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+let idleT;const idle=()=>document.body.classList.add('idle');
+const wake=()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(idle,2200);};
+addEventListener('pointermove',wake);
+/* tap or click: left quarter goes back, anywhere else goes on. Swipe left for next, right for back, down to replay. */
+let press=null;
+addEventListener('pointerdown',e=>{ if(e.button>0) return; press=press||!e.isPrimary?null:{id:e.pointerId,x:e.clientX,y:e.clientY}; });
+addEventListener('pointercancel',()=>{press=null;});
+addEventListener('pointerup',e=>{
+  if(!press||e.pointerId!==press.id) return;
+  const dx=e.clientX-press.x, dy=e.clientY-press.y, ax=Math.abs(dx), ay=Math.abs(dy); press=null;
+  if(ax<30&&ay<30) e.clientX<innerWidth*.25?back():next();
+  else if(ax>ay) dx<0?next():back();
+  else if(dy>80) replay();
+});
+for(const n of ['touchstart','touchmove','gesturestart']) document.addEventListener(n,e=>e.preventDefault(),{passive:false});
+addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey) return;
+  const k=e.key,m={ArrowRight:next,PageDown:next,' ':next,ArrowLeft:back,PageUp:back,r:replay,R:replay,f:full,F:full,Home:()=>go(0,true)}[k];
+  if(m){e.preventDefault();clearTimeout(idleT);idle();m();}
+});
+go(0,true);
+requestAnimationFrame(n=>{last=n;requestAnimationFrame(frame);});
+</script>
+</body>
+</html>
